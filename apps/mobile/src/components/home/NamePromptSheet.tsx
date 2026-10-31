@@ -74,8 +74,8 @@ export const NamePromptSheet = forwardRef<NamePromptSheetRef>(function NamePromp
       detents={["auto"]}
       dimmed
       dimmedDetentIndex={0}
-      backgroundColor="transparent"
-      cornerRadius={0}
+      backgroundColor={theme.background}
+      cornerRadius={28}
       grabber={false}
     >
       <KeyboardAvoidingView
@@ -85,8 +85,7 @@ export const NamePromptSheet = forwardRef<NamePromptSheetRef>(function NamePromp
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.sheetPadding}>
-            <View style={[styles.card, { backgroundColor: theme.background }]}>
+            <View style={styles.card}>
               <View style={styles.handle} />
 
               <NameStep
@@ -95,13 +94,13 @@ export const NamePromptSheet = forwardRef<NamePromptSheetRef>(function NamePromp
               />
 
               <PrimaryButton
-                label={updateProfile.isPending ? "Saving..." : "Save"}
+                label="Save"
+                loading={updateProfile.isPending}
                 onPress={() => void handleSave()}
                 disabled={!canSave}
                 style={styles.button}
               />
             </View>
-          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </TrueSheet>
@@ -109,12 +108,7 @@ export const NamePromptSheet = forwardRef<NamePromptSheetRef>(function NamePromp
 });
 
 const styles = StyleSheet.create({
-  sheetPadding: {
-    paddingHorizontal: Spacing.four,
-  },
   card: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.six,
     paddingHorizontal: Spacing.four,

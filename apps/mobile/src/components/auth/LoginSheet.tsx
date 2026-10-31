@@ -11,7 +11,6 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
-  useColorScheme,
   View,
 } from "react-native";
 
@@ -21,6 +20,7 @@ import { Pressed, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { hasCompletedOnboarding } from "@/lib/onboarding";
 import { authService } from "@/services/auth.service";
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export type LoginSheetRef = {
   present: () => void;
@@ -106,8 +106,8 @@ export default forwardRef<LoginSheetRef>(function LoginSheet(_props, ref) {
       detents={["auto"]}
       dimmed
       dimmedDetentIndex={0}
-      backgroundColor="transparent"
-      cornerRadius={0}
+      backgroundColor={theme.background}
+      cornerRadius={24}
       grabber={false}
     >
       <KeyboardAvoidingView
@@ -117,8 +117,7 @@ export default forwardRef<LoginSheetRef>(function LoginSheet(_props, ref) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.sheetPadding}>
-            <View style={[styles.card, { backgroundColor: theme.background }]}>
+          <View style={styles.card}>
               <View style={styles.handle} />
 
               <ThemedText type="subtitle" style={styles.title}>
@@ -236,11 +235,11 @@ export default forwardRef<LoginSheetRef>(function LoginSheet(_props, ref) {
 
               <PrimaryButton
                 textStyle={{ color: isDark ? "#fff" : "#000" }}
-                label={isLoading ? "Signing In..." : "Sign In"}
+                label="Sign In"
+                loading={isLoading}
                 onPress={handleSubmit}
                 disabled={isLoading}
               />
-            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -249,13 +248,7 @@ export default forwardRef<LoginSheetRef>(function LoginSheet(_props, ref) {
 });
 
 const styles = StyleSheet.create({
-  sheetPadding: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.four,
-  },
   card: {
-    borderRadius: 24,
-    borderCurve: "continuous",
     padding: Spacing.four,
   },
   handle: {

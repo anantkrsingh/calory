@@ -278,7 +278,8 @@ export default function CreatePasswordScreen() {
         ) : null}
 
         <PrimaryButton
-          label={submitting ? "Creating account..." : "Continue"}
+          label="Continue"
+          loading={submitting}
           onPress={handleSubmit}
           textStyle={{ color: isDark ? "#fff" : "#000" }}
           disabled={

@@ -10,6 +10,10 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    // Brand.accent is 3.4:1 on white — too faint for small text; this is 5.4:1.
+    accentText: '#B8441A',
+    recordBadge: '#FEF3C7',
+    recordBadgeText: '#B45309',
     border: 'rgba(0, 0, 0, 0.08)',
   },
   dark: {
@@ -19,6 +23,9 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    accentText: '#EF5A24',
+    recordBadge: 'rgba(245, 158, 11, 0.18)',
+    recordBadgeText: '#FBBF24',
     border: 'rgba(255, 255, 255, 0.16)',
   },
 } as const;

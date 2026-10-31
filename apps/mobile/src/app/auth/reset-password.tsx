@@ -314,7 +314,8 @@ export default function ResetPasswordScreen() {
         {error ? <ThemedText type="small" style={styles.errorText}>{error}</ThemedText> : null}
 
         <PrimaryButton
-          label={resetPassword.isPending ? 'Resetting...' : 'Reset Password'}
+          label="Reset Password"
+          loading={resetPassword.isPending}
           onPress={() => {
             void handleSubmit();
           }}

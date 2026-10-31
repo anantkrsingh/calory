@@ -504,7 +504,8 @@ export default function HelpScreen() {
           ) : null}
 
           <PrimaryButton
-            label={submitting ? 'Submitting...' : 'Submit Ticket'}
+            label="Submit Ticket"
+            loading={submitting}
             onPress={() => void submitForm(submit)()}
             disabled={!canSubmit}
             style={styles.submitButton}
@@ -626,13 +627,12 @@ export default function HelpScreen() {
 
             <PrimaryButton
               label={
-                commenting
-                  ? 'Submitting...'
-                  : detailTicket.status === 'resolved' ||
-                      detailTicket.status === 'closed'
-                    ? 'Reopen Ticket'
-                    : 'Add Comment'
+                detailTicket.status === 'resolved' ||
+                detailTicket.status === 'closed'
+                  ? 'Reopen Ticket'
+                  : 'Add Comment'
               }
+              loading={commenting}
               onPress={() => void commentForm.handleSubmit(submitComment)()}
               disabled={commentText.trim().length === 0 || commenting}
               style={styles.submitButton}

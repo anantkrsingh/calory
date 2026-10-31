@@ -157,16 +157,15 @@ export function LogSetSheet() {
       detents={['auto']}
       dimmed
       dimmedDetentIndex={0}
-      backgroundColor="transparent"
-      cornerRadius={0}
+      backgroundColor={theme.background}
+      cornerRadius={24}
       grabber={false}
       onDidDismiss={clearPendingLog}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          <View style={styles.sheetPadding}>
-            <View style={[styles.card, { backgroundColor: theme.background }]}>
+            <View style={styles.card}>
               <View style={styles.handle} />
 
               <ThemedText type="subtitle" style={styles.title}>
@@ -215,7 +214,8 @@ export function LogSetSheet() {
               ) : null}
 
               <PrimaryButton
-                label={logSet.isPending ? 'Saving...' : 'Save'}
+                label="Save"
+                loading={logSet.isPending}
                 textStyle={{ color: isDark ? '#fff' : '#000' }}
                 onPress={() => void handleSave()}
                 disabled={logSet.isPending}
@@ -234,7 +234,6 @@ export function LogSetSheet() {
                 </ThemedText>
               </Pressable>
             </View>
-          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </TrueSheet>
@@ -242,13 +241,7 @@ export function LogSetSheet() {
 }
 
 const styles = StyleSheet.create({
-  sheetPadding: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.four,
-  },
   card: {
-    borderRadius: 24,
-    borderCurve: 'continuous',
     padding: Spacing.four,
   },
   handle: {

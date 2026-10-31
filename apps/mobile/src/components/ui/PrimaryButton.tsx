@@ -1,4 +1,5 @@
 import {
+  ActivityIndicator,
   Pressable,
   StyleSheet,
   View,
@@ -29,6 +30,8 @@ type PrimaryButtonProps = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** Swaps the label for a spinner and blocks presses. */
+  loading?: boolean;
   accessibilityLabel?: string;
   tone?: PrimaryButtonTone;
   style?: StyleProp<ViewStyle>;
@@ -39,13 +42,15 @@ type PrimaryButtonProps = {
 export default function PrimaryButton({
   label,
   onPress,
-  disabled = false,
+  disabled: disabledProp = false,
+  loading = false,
   accessibilityLabel,
   tone = "default",
   style,
   textStyle,
 }: PrimaryButtonProps) {
   const isDark = useColorScheme() === "dark";
+  const disabled = disabledProp || loading;
   const colors = TONE_COLORS[tone];
   const frameColor = isDark
     ? tone === "danger"
@@ -53,12 +58,17 @@ export default function PrimaryButton({
       : Brand.teal
     : colors.frame;
   const fillColor = isDark ? "#000000E3" : colors.fill;
+  const labelStyle = StyleSheet.flatten<TextStyle>([
+    styles.text,
+    { color: colors.text },
+    textStyle,
+  ]);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, busy: loading }}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
@@ -70,12 +80,13 @@ export default function PrimaryButton({
       ]}
     >
       <View style={[styles.fill, { backgroundColor: fillColor }]}>
-        <ThemedText
-          fontWeight="bold"
-          style={[styles.text, { color: colors.text }, textStyle]}
-        >
-          {label}
-        </ThemedText>
+        {loading ? (
+          <ActivityIndicator color={labelStyle.color} />
+        ) : (
+          <ThemedText fontWeight="bold" style={labelStyle}>
+            {label}
+          </ThemedText>
+        )}
       </View>
     </Pressable>
   );

@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -37,7 +37,7 @@ export function ChatPrivacyPolicySheet({ visible, loading, onAgree, onDismiss }:
             <ThemedText style={styles.checkText}>I understand and agree to this Chat Privacy Policy.</ThemedText>
           </Pressable>
           <Pressable accessibilityRole="button" disabled={!checked || loading} onPress={onAgree} style={[styles.button, { backgroundColor: checked ? Brand.accent : theme.border, opacity: loading ? 0.6 : 1 }]}>
-            <ThemedText style={styles.buttonText}>{loading ? 'Saving…' : 'Agree and continue'}</ThemedText>
+            {loading ? <ActivityIndicator color="#FFFFFF" /> : <ThemedText style={styles.buttonText}>Agree and continue</ThemedText>}
           </Pressable>
           <Pressable accessibilityRole="button" onPress={dismiss} style={styles.button}>
             <ThemedText themeColor="textSecondary">Dismiss</ThemedText>

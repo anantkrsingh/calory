@@ -75,13 +75,12 @@ export const DeleteAccountSheet = forwardRef<
       detents={['auto']}
       dimmed
       dimmedDetentIndex={0}
-      backgroundColor="transparent"
-      cornerRadius={0}
+      backgroundColor={theme.background}
+      cornerRadius={24}
       grabber={false}>
       <ScrollView
-        contentContainerStyle={styles.sheetPadding}
         showsVerticalScrollIndicator={false}>
-        <View style={[styles.card, { backgroundColor: theme.background }]}>
+        <View style={styles.card}>
           <View style={styles.handle} />
 
           <ThemedText type="subtitle" style={styles.title}>
@@ -109,7 +108,8 @@ export const DeleteAccountSheet = forwardRef<
           ) : null}
 
           <PrimaryButton
-            label={isDeleting ? 'Deleting…' : 'Delete Account'}
+            label="Delete Account"
+            loading={isDeleting}
             tone="danger"
             onPress={() => void handleConfirm()}
             disabled={isDeleting}
@@ -133,13 +133,7 @@ export const DeleteAccountSheet = forwardRef<
 });
 
 const styles = StyleSheet.create({
-  sheetPadding: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.four,
-  },
   card: {
-    borderRadius: 24,
-    borderCurve: 'continuous',
     padding: Spacing.four,
   },
   handle: {

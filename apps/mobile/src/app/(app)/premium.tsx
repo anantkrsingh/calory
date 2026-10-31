@@ -326,7 +326,8 @@ export default function PremiumScreen() {
                 ) : null}
 
                 <PrimaryButton
-                  label={isProcessing ? 'Processing…' : 'Continue'}
+                  label="Continue"
+                  loading={isProcessing}
                   onPress={() => {
                     void handleContinue();
                   }}
@@ -395,7 +396,8 @@ export default function PremiumScreen() {
                 </View>
 
                 <PrimaryButton
-                  label={isProcessing ? 'Activating…' : `Get ${effectiveApiPlan?.name ?? 'Pro'}`}
+                  label={`Get ${effectiveApiPlan?.name ?? 'Pro'}`}
+                  loading={isProcessing}
                   onPress={() => {
                     void handleContinue();
                   }}
@@ -419,9 +421,13 @@ export default function PremiumScreen() {
             onPress={() => {
               void handleRestore();
             }}>
-            <ThemedText themeColor="textSecondary" style={styles.footerLink}>
-              {restore.isPending ? 'Restoring…' : 'Restore Purchases'}
-            </ThemedText>
+            {restore.isPending ? (
+              <ActivityIndicator color={theme.textSecondary} />
+            ) : (
+              <ThemedText themeColor="textSecondary" style={styles.footerLink}>
+                Restore Purchases
+              </ThemedText>
+            )}
           </Pressable>
           {LEGAL_LINKS.map(({ label, url }) => (
             <View key={label} style={styles.footerItem}>
@@ -589,9 +595,13 @@ function ProStatus({
             }}
             disabled={isCancelling}
             style={({ pressed }) => [styles.devResetButton, pressed && Pressed]}>
-            <ThemedText fontWeight="600" style={styles.devResetButtonText}>
-              {isCancelling ? 'Resetting…' : 'Reset Test Subscription (Dev Only)'}
-            </ThemedText>
+            {isCancelling ? (
+              <ActivityIndicator color="#EF4444" />
+            ) : (
+              <ThemedText fontWeight="600" style={styles.devResetButtonText}>
+                Reset Test Subscription (Dev Only)
+              </ThemedText>
+            )}
           </Pressable>
         </View>
       )}

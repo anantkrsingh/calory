@@ -193,8 +193,8 @@ export default forwardRef<VerifyEmailSheetRef, VerifyEmailSheetProps>(
         detents={["auto"]}
         dimmed
         dimmedDetentIndex={0}
-        backgroundColor="transparent"
-        cornerRadius={0}
+        backgroundColor={theme.background}
+        cornerRadius={24}
         grabber={false}
       >
         <KeyboardAvoidingView
@@ -204,9 +204,8 @@ export default forwardRef<VerifyEmailSheetRef, VerifyEmailSheetProps>(
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.sheetPadding}>
               <View
-                style={[styles.card, { backgroundColor: theme.background }]}
+                style={styles.card}
               >
                 <View style={styles.handle} />
 
@@ -260,7 +259,8 @@ export default forwardRef<VerifyEmailSheetRef, VerifyEmailSheetProps>(
                 ) : null}
 
                 <PrimaryButton
-                  label={isVerifying ? "Verifying..." : "Verify"}
+                  label="Verify"
+                  loading={isVerifying}
                   onPress={handleVerify}
                   disabled={otp.length !== OTP_LENGTH || isVerifying}
                   style={styles.verifyButton}
@@ -298,7 +298,6 @@ export default forwardRef<VerifyEmailSheetRef, VerifyEmailSheetProps>(
                   ) : null}
                 </View>
               </View>
-            </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </TrueSheet>
@@ -307,13 +306,7 @@ export default forwardRef<VerifyEmailSheetRef, VerifyEmailSheetProps>(
 );
 
 const styles = StyleSheet.create({
-  sheetPadding: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.four,
-  },
   card: {
-    borderRadius: 24,
-    borderCurve: "continuous",
     padding: Spacing.four,
   },
   handle: {

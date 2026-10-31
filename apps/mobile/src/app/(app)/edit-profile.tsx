@@ -346,7 +346,8 @@ export default function EditProfileScreen() {
         </Field>
 
         <PrimaryButton
-          label={updateProfile.isPending ? "Saving…" : "Save changes"}
+          label="Save changes"
+          loading={updateProfile.isPending}
           disabled={!nameValid || updateProfile.isPending}
           textStyle={{ color: isDark ? "#fff" : "#000" }}
           onPress={() => {

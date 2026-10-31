@@ -145,7 +145,8 @@ function AddPortionSheetComponent(
             {totalCalories} kcal
           </ThemedText>
           <PrimaryButton
-            label={logPortion.isPending ? 'Adding…' : 'Add to today'}
+            label="Add to today"
+            loading={logPortion.isPending}
             onPress={() => {
               void submitForm(save)();
             }}

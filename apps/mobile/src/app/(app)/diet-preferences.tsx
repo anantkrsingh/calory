@@ -286,7 +286,8 @@ export default function DietPreferencesScreen() {
         </Field>
 
         <PrimaryButton
-          label={regenerate.isPending ? 'Generating…' : 'Generate Plan'}
+          label="Generate Plan"
+          loading={regenerate.isPending}
           textStyle={{ color: isDark ? '#FFFFFF' : '#000000' }}
           onPress={() => {
             void handleSubmit();

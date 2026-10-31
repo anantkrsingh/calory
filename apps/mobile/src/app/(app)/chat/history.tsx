@@ -171,7 +171,8 @@ export default function ChatHistoryScreen() {
             Start a conversation with your coach and it will show up here.
           </ThemedText>
           <PrimaryButton
-            label={createChat.isPending ? 'Starting…' : 'New chat'}
+            label="New chat"
+            loading={createChat.isPending}
             disabled={createChat.isPending}
             onPress={() => {
               void startNewChat();

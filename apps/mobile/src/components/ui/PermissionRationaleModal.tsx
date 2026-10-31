@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Pressed, Spacing } from '@/constants/theme';
@@ -95,9 +95,13 @@ export function PermissionRationaleModal({
                   pressed && !loading && Pressed,
                   loading && styles.disabled,
                 ]}>
-                <ThemedText fontWeight="700" style={styles.primaryText}>
-                  {loading ? 'Please wait...' : allowLabel}
-                </ThemedText>
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <ThemedText fontWeight="700" style={styles.primaryText}>
+                    {allowLabel}
+                  </ThemedText>
+                )}
               </Pressable>
             ) : null}
           </View>

@@ -135,7 +135,8 @@ export default function ForgotPasswordScreen() {
         </View>
 
         <PrimaryButton
-          label={forgotPassword.isPending ? "Sending..." : "Send Code"}
+          label="Send Code"
+          loading={forgotPassword.isPending}
           textStyle={{ color: isDark ? "#fff" : "#000" }}
           onPress={() => {
             void handleSubmit();
