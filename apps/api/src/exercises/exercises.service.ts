@@ -29,6 +29,7 @@ import type {
   UpdateExerciseInput,
 } from '@fitness/validation';
 
+import { isPro } from '../subscriptions/premium-allowance';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -327,42 +328,31 @@ export class ExercisesService {
 
   /**
    * Complete reps and set progression history for one exercise.
-   * Respects user's active plan repsHistoryDays limit if configured.
+   * Free users are limited to `AppSettings.freeRepsHistoryDays`.
    */
   async repsHistory(userId: Id, exerciseId: Id): Promise<ExerciseRepsHistory> {
     const exercise = await this.findById(userId, exerciseId);
     const pr = await this.personalRecords(userId, exerciseId);
 
-    // Check user plan limit on reps history days
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        planId: true,
-        plan: { select: { repsHistoryDays: true } },
-      },
-    });
-
-    let historyLimitDays: number | undefined = undefined;
-    let isLimitedByPlan = false;
+    // Free users see `freeRepsHistoryDays` (admin Premium page); Pro is unlimited.
+    const [user, settings] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { premiumPackageId: true, planExpiresAt: true },
+      }),
+      this.prisma.appSettings.findFirst({
+        select: { freeRepsHistoryDays: true },
+      }),
+    ]);
+    const historyLimitDays =
+      user && !isPro(user)
+        ? (settings?.freeRepsHistoryDays ?? undefined)
+        : undefined;
+    const isLimitedByPlan = historyLimitDays !== undefined;
     let cutoffDate: Date | undefined = undefined;
-
-    if (user?.plan?.repsHistoryDays) {
-      historyLimitDays = user.plan.repsHistoryDays;
-      isLimitedByPlan = true;
+    if (historyLimitDays !== undefined) {
       cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - historyLimitDays);
-    } else if (!user?.planId) {
-      // Check if active default plan has repsHistoryDays limit
-      const activeFreePlan = await this.prisma.plan.findFirst({
-        where: { price: 0, isActive: true },
-        select: { repsHistoryDays: true },
-      });
-      if (activeFreePlan?.repsHistoryDays) {
-        historyLimitDays = activeFreePlan.repsHistoryDays;
-        isLimitedByPlan = true;
-        cutoffDate = new Date();
-        cutoffDate.setDate(cutoffDate.getDate() - historyLimitDays);
-      }
     }
 
     const workouts = await this.prisma.workout.findMany({

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -23,6 +25,10 @@ import type {
 } from '@fitness/validation';
 
 import { resolveDietCuisine } from './geo-cuisine';
+import {
+  refundDietGeneration,
+  spendDietGeneration,
+} from '../subscriptions/premium-allowance';
 import { PrismaService } from '../prisma/prisma.service';
 import { DietPlanQueue } from '../queues/diet-plan.queue';
 
@@ -119,8 +125,17 @@ export class DietPlansService {
       mealsPerDay: input.mealsPerDay,
     };
 
+    const bucket = await spendDietGeneration(this.prisma, userId);
+    if (!bucket) {
+      throw new HttpException(
+        'You’ve used all your diet plan generations for now.',
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+    }
+
     const plan = await this.requestGeneration(userId, preferences);
     if (!plan) {
+      await refundDietGeneration(this.prisma, userId, bucket);
       throw new ServiceUnavailableException(
         'Could not start diet plan generation, please try again',
       );

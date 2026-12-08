@@ -1,6 +1,6 @@
 "use client";
 
-import type { Plan, User } from "@fitness/types";
+import type { PremiumPack, User } from "@fitness/types";
 import { AlertCircle, Calendar, CreditCard, Sparkles, User as UserIcon, X } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -10,7 +10,7 @@ import { updateUserAction } from "@/lib/user-actions";
 
 interface EditUserModalProps {
   user: User | null;
-  plans: Plan[];
+  packs: PremiumPack[];
   defaultCredits: number;
   isOpen: boolean;
   onClose: () => void;
@@ -18,7 +18,7 @@ interface EditUserModalProps {
 
 export function EditUserModal({
   user,
-  plans,
+  packs,
   defaultCredits,
   isOpen,
   onClose,
@@ -33,11 +33,8 @@ export function EditUserModal({
   const [remainingCredits, setRemainingCredits] = useState<number>(
     user?.remainingCredits ?? defaultCredits,
   );
-  const [selectedPlanId, setSelectedPlanId] = useState<string>(
-    user?.planId ?? "",
-  );
-  const [customPlanName, setCustomPlanName] = useState<string>(
-    user?.planName ?? "",
+  const [selectedPackageId, setSelectedPackageId] = useState<string>(
+    user?.premiumPackageId ?? "",
   );
   const [planExpiresAt, setPlanExpiresAt] = useState<string>(
     user?.planExpiresAt ? user.planExpiresAt.split("T")[0] : "",
@@ -53,26 +50,6 @@ export function EditUserModal({
 
   // Early return AFTER all hooks
   if (!isOpen || !user) return null;
-
-  const handlePlanChange = (planId: string) => {
-    setSelectedPlanId(planId);
-    if (planId === "custom") {
-      // keep current custom name
-    } else if (planId === "") {
-      setCustomPlanName("");
-    } else {
-      const selected = plans.find((p) => p.id === planId);
-      if (selected) {
-        setCustomPlanName(selected.name);
-        // Auto-calculate expiration date based on plan duration if not set
-        if (selected.durationDays && !planExpiresAt) {
-          const exp = new Date();
-          exp.setDate(exp.getDate() + selected.durationDays);
-          setPlanExpiresAt(exp.toISOString().split("T")[0]);
-        }
-      }
-    }
-  };
 
   const handleResetToDefaultCredits = () => {
     setTotalCredits(defaultCredits);
@@ -109,20 +86,15 @@ export function EditUserModal({
 
     startTransition(async () => {
       try {
-        const planName =
-          selectedPlanId === "custom"
-            ? customPlanName
-            : selectedPlanId
-            ? plans.find((p) => p.id === selectedPlanId)?.name ?? customPlanName
-            : null;
+        const pack = packs.find((p) => p.packageId === selectedPackageId);
 
         await updateUserAction(user.id, {
           role,
           emailVerified,
           totalCredits: Number(totalCredits),
           remainingCredits: Number(remainingCredits),
-          planId: selectedPlanId && selectedPlanId !== "custom" ? selectedPlanId : null,
-          planName: planName || null,
+          premiumPackageId: pack?.packageId ?? null,
+          planName: pack ? (pack.displayName ?? pack.packageLookupKey) : null,
           planExpiresAt: planExpiresAt ? new Date(planExpiresAt).toISOString() : null,
         });
 
@@ -133,15 +105,13 @@ export function EditUserModal({
     });
   };
 
-  // Build custom dropdown options for plans
   const planDropdownOptions: CustomDropdownOption[] = [
-    { value: "", label: "No Active Plan (Free)", sublabel: "Basic free tier user" },
-    ...plans.map((p) => ({
-      value: p.id,
-      label: p.name,
-      sublabel: `${p.currency === "USD" ? "$" : p.currency}${p.price} / ${p.duration}`,
+    { value: "", label: "Free", sublabel: "No premium package" },
+    ...packs.map((p) => ({
+      value: p.packageId,
+      label: p.displayName ?? p.packageLookupKey,
+      sublabel: `${p.tokens.toLocaleString()} tokens · ${p.dietGenerations} diets / ${p.period === "one_time" ? "term" : p.period === "weekly" ? "week" : "month"}`,
     })),
-    { value: "custom", label: "Custom Plan", sublabel: "Specify a custom plan name" },
   ];
 
   // Build custom dropdown options for role
@@ -240,35 +210,20 @@ export function EditUserModal({
           <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-4 space-y-4">
             <div className="flex items-center gap-2 font-medium text-neutral-900 text-sm">
               <CreditCard size={16} className="text-indigo-500" />
-              <span>Subscription Plan</span>
+              <span>Premium</span>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-neutral-600 mb-1">
-                Select Plan
+                Package
               </label>
               <CustomDropdown
                 options={planDropdownOptions}
-                value={selectedPlanId}
-                onChange={handlePlanChange}
+                value={selectedPackageId}
+                onChange={setSelectedPackageId}
                 placeholder="Select Plan"
               />
             </div>
-
-            {selectedPlanId === "custom" ? (
-              <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">
-                  Custom Plan Name
-                </label>
-                <input
-                  type="text"
-                  value={customPlanName}
-                  onChange={(e) => setCustomPlanName(e.target.value)}
-                  placeholder="e.g. VIP Enterprise Plan"
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none focus:border-neutral-900 shadow-xs"
-                />
-              </div>
-            ) : null}
 
             <div>
               <label className="block text-xs font-medium text-neutral-600 mb-1 flex items-center gap-1">

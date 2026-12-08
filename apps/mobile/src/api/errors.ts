@@ -136,6 +136,19 @@ export function getChatErrorMessage(error: unknown, fallback: string): string {
   return raw;
 }
 
+/** True when a send failed because the user has no chat credits left (402).
+ * Handles both an axios `ApiError` and the chat transport's raw JSON body. */
+export function isOutOfCreditsError(error: unknown): boolean {
+  if (error instanceof ApiError) return error.isPaymentRequired;
+  if (!(error instanceof Error)) return false;
+  try {
+    const parsed: unknown = JSON.parse(error.message);
+    return (parsed as Partial<ApiErrorBody> | null)?.statusCode === 402;
+  } catch {
+    return false;
+  }
+}
+
 /** True for our own API's JSON error shape — false for a gateway/proxy
  * failure (502, 504, an HTML maintenance page), whose body is either not an
  * object at all or an object with no `message`. */

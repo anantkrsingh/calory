@@ -1,6 +1,7 @@
 import type {
   AppSettings,
   BodyMeasurement,
+  ChatCreditPurchase,
   ChatConversation,
   ChatMessage,
   DailyMealLog,
@@ -9,7 +10,6 @@ import type {
   Goal,
   NotificationCampaign,
   NotificationDelivery,
-  Plan,
   PortionFood,
   Prisma,
   Routine,
@@ -28,7 +28,6 @@ import type {
  * call site, and makes "this is a database shape" explicit.
  */
 export type UserRow = User;
-export type PlanRow = Plan;
 export type ExerciseRow = Exercise;
 export type WorkoutRow = Workout;
 export type RoutineRow = Routine;
@@ -103,3 +102,4 @@ export type {
   WorkoutSet as WorkoutSetComposite,
   WorkoutStats as WorkoutStatsComposite,
 } from '@prisma/client';
+export type ChatCreditPurchaseRow = ChatCreditPurchase;

@@ -71,6 +71,7 @@ import {
 import { LIMITS } from '../config/constants';
 import { DietPlansService } from '../diets/diet-plans.service';
 import { ExercisesService } from '../exercises/exercises.service';
+import { refreshAllowance } from '../subscriptions/premium-allowance';
 import { PrismaService } from '../prisma/prisma.service';
 import { WorkoutRoutineService } from '../routines/workout-routine.service';
 import {
@@ -916,6 +917,47 @@ export class ChatsService {
     }
   }
 
+  /**
+   * Bills one reply, in order: the reply's tokens from the premium allowance
+   * (it expires, so it goes first), a free message credit, then the reply's
+   * tokens from the purchased balance. Conditional updates keep two
+   * concurrent replies from both spending the last of a bucket.
+   */
+  private async chargeReply(userId: Id, totalTokens: number): Promise<void> {
+    const usedPremium = await this.prisma.user.updateMany({
+      where: {
+        id: userId,
+        premiumTokens: { gt: 0 },
+        premiumTokensExpireAt: { gt: new Date() },
+      },
+      data: { premiumTokens: { decrement: totalTokens } },
+    });
+    if (usedPremium.count > 0) {
+      await this.prisma.user.updateMany({
+        where: { id: userId, premiumTokens: { lt: 0 } },
+        data: { premiumTokens: 0 },
+      });
+      return;
+    }
+
+    const usedCredit = await this.prisma.user.updateMany({
+      where: { id: userId, remainingCredits: { gt: 0 } },
+      data: { remainingCredits: { decrement: 1 } },
+    });
+    if (usedCredit.count > 0 || totalTokens <= 0) return;
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { tokenBalance: { decrement: totalTokens } },
+    });
+    // The last reply can cost more than what was left; absorb the overdraft
+    // rather than carrying a negative balance into the next top-up.
+    await this.prisma.user.updateMany({
+      where: { id: userId, tokenBalance: { lt: 0 } },
+      data: { tokenBalance: 0 },
+    });
+  }
+
   async streamReply(
     userId: Id,
     conversationId: Id,
@@ -939,11 +981,19 @@ export class ChatsService {
     const model = requireModel(this.resolveModel(modelConfig));
     const conversation = await this.getOwned(userId, conversationId);
 
+    await refreshAllowance(this.prisma, userId);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
-    if ((user.remainingCredits ?? 0) < 1) {
+    const hasPremiumTokens =
+      user.premiumTokens > 0 &&
+      (user.premiumTokensExpireAt?.getTime() ?? 0) > Date.now();
+    if (
+      !hasPremiumTokens &&
+      (user.remainingCredits ?? 0) < 1 &&
+      (user.tokenBalance ?? 0) <= 0
+    ) {
       throw new HttpException(
-        'No chat credits remaining. Upgrade your plan or wait for a reset.',
+        'You’re out of chat credits. Top up tokens to keep chatting with your coach.',
         HttpStatus.PAYMENT_REQUIRED,
       );
     }
@@ -1081,15 +1131,15 @@ export class ChatsService {
           },
         });
 
-        await this.prisma.user.updateMany({
-          where: { id: userId, remainingCredits: { gt: 0 } },
+        await this.prisma.user.update({
+          where: { id: userId },
           data: {
-            remainingCredits: { decrement: 1 },
             lifetimeInputTokens: { increment: inputTokens },
             lifetimeOutputTokens: { increment: outputTokens },
             lifetimeTotalTokens: { increment: totalTokens },
           },
         });
+        await this.chargeReply(userId, totalTokens);
       },
     });
 

@@ -14,6 +14,7 @@ import type {
   UpdateUserInput,
 } from '@fitness/validation';
 
+import { refreshAllowance } from '../subscriptions/premium-allowance';
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { ENV, type Env } from '../config/env.module';
@@ -189,11 +190,8 @@ export class UsersService {
       updateData.totalCredits = input.totalCredits;
     if (typeof input.remainingCredits === 'number')
       updateData.remainingCredits = input.remainingCredits;
-    if (input.planId !== undefined) {
-      updateData.plan = input.planId
-        ? { connect: { id: input.planId } }
-        : { disconnect: true };
-    }
+    if (input.premiumPackageId !== undefined)
+      updateData.premiumPackageId = input.premiumPackageId ?? null;
     if (input.planName !== undefined)
       updateData.planName = input.planName ?? null;
     if (input.planExpiresAt !== undefined) {
@@ -209,10 +207,18 @@ export class UsersService {
       updateData.preferences = { ...current.preferences, ...input.preferences };
     }
 
-    const updatedUser = await this.prisma.user.update({
+    let updatedUser = await this.prisma.user.update({
       where: { id },
       data: updateData,
     });
+    // An admin-assigned package starts a fresh allowance period.
+    if (
+      updatedUser.premiumPackageId &&
+      updatedUser.premiumPackageId !== current.premiumPackageId
+    ) {
+      await refreshAllowance(this.prisma, id, true);
+      updatedUser = await this.prisma.user.findUniqueOrThrow({ where: { id } });
+    }
 
     return toUser(updatedUser);
   }

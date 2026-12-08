@@ -9,13 +9,11 @@ import { CaloriesModule } from './calories/calories.module';
 import { ChatsModule } from './chats/chats.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { EnvModule } from './config/env.module';
-import { DietPlansModule } from './diets/diet-plans.module';
 import { ExercisesModule } from './exercises/exercises.module';
 import { GoalsModule } from './goals/goals.module';
 import { HealthModule } from './health/health.module';
 import { MeasurementsModule } from './measurements/measurements.module';
 import { NotificationsModule } from './notifications/notifications.module';
-import { PlansModule } from './plans/plans.module';
 import { PortionsModule } from './portions/portions.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QuotesModule } from './quotes/quotes.module';
@@ -25,6 +23,7 @@ import { SettingsModule } from './settings/settings.module';
 import { StatsModule } from './stats/stats.module';
 import { StepsModule } from './steps/steps.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { ChatCreditsModule } from './chat-credits/chat-credits.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { UsersModule } from './users/users.module';
@@ -38,12 +37,11 @@ import { WorkoutsModule } from './workouts/workouts.module';
     AiModule,
     AuthModule,
     UsersModule,
-    PlansModule,
     SubscriptionsModule,
+    ChatCreditsModule,
     ExercisesModule,
     WorkoutsModule,
     RoutinesModule,
-    DietPlansModule,
     CaloriesModule,
     PortionsModule,
     MeasurementsModule,

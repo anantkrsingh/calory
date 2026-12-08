@@ -1,6 +1,6 @@
 "use client";
 
-import type { AppSettings, Paginated, Plan, User } from "@fitness/types";
+import type { AppSettings, Paginated, PremiumPack, User } from "@fitness/types";
 import { Edit3, MessageSquare, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { EditUserModal } from "./edit-user-modal";
 interface UserTableClientProps {
   users: User[];
   meta: Paginated<User>["meta"];
-  plans: Plan[];
+  packs: PremiumPack[];
   settings: AppSettings | null;
   page: number;
   search?: string;
@@ -42,7 +42,7 @@ function formatTokenCount(count: number): string {
 export function UserTableClient({
   users,
   meta,
-  plans,
+  packs,
   settings,
   page,
   search,
@@ -111,6 +111,11 @@ export function UserTableClient({
                         {remaining} / {total}
                       </span>
                     </div>
+                    {user.tokenBalance ? (
+                      <div className="mt-1 text-xs text-neutral-500">
+                        +{user.tokenBalance.toLocaleString("en-US")} tokens
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-xs text-neutral-600" title={`${user.lifetimeInputTokens ?? 0} in / ${user.lifetimeOutputTokens ?? 0} out`}>
                     {formatTokenCount(user.lifetimeTotalTokens ?? 0)}
@@ -179,7 +184,7 @@ export function UserTableClient({
       <EditUserModal
         key={selectedUser?.id ?? "none"}
         user={selectedUser}
-        plans={plans}
+        packs={packs}
         defaultCredits={defaultCredits}
         isOpen={Boolean(selectedUser)}
         onClose={() => setSelectedUser(null)}

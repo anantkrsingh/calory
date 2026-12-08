@@ -18,9 +18,7 @@ export function DaySummarySkeleton() {
     <View style={styles.container}>
       <View style={styles.ringsRow}>
         {[0, 1].map((i) => (
-          <View
-            key={i}
-            style={[styles.ringCard, { borderColor: theme.border }]}>
+          <View key={i} style={styles.ringCard}>
             <Skeleton style={styles.ring} />
             <Skeleton style={styles.ringLabel} />
           </View>
@@ -57,9 +55,6 @@ const styles = StyleSheet.create({
   },
   ringCard: {
     alignItems: 'center',
-    borderCurve: 'continuous',
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth || 1,
     flex: 1,
     gap: Spacing.two,
     padding: Spacing.three,

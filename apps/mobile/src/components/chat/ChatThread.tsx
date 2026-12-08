@@ -3,7 +3,7 @@ import { useFormField } from '@/hooks/use-form-field';
 import { useChat } from "@ai-sdk/react";
 import type { Citation } from "@fitness/types";
 import type { UIMessage } from "ai";
-import { ChevronDown, RotateCw } from "lucide-react-native";
+import { ChevronDown, RotateCw, Sparkles } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -19,7 +19,12 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { getChatErrorMessage, getErrorMessage, isApiError } from "@/api/errors";
+import {
+  getChatErrorMessage,
+  getErrorMessage,
+  isApiError,
+  isOutOfCreditsError,
+} from "@/api/errors";
 import {
   ANDROID_TAB_BAR_HEIGHT,
   ANDROID_TAB_BAR_MARGIN_BOTTOM,
@@ -28,6 +33,7 @@ import { BotAvatar } from "@/components/chat/BotAvatar";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { QuestionCard } from "@/components/chat/QuestionCard";
+import { TopUpCreditsSheet } from "@/components/chat/TopUpCreditsSheet";
 import { SuggestedPrompts } from "@/components/chat/SuggestedPrompts";
 import { ThinkingIndicator } from "@/components/chat/ThinkingIndicator";
 import { ThemedText } from "@/components/themed-text";
@@ -43,6 +49,7 @@ import {
   toUIMessages,
 } from "@/lib/chat-messages";
 import { createCoachChatTransport } from "@/lib/chat-transport";
+import { IAP_ENABLED } from "@/lib/purchases";
 import { ChatsQueries, useChatDetail } from "@/queries/chats.queries";
 
 type ChatThreadProps = {
@@ -91,6 +98,10 @@ export function ChatThread({ conversationId, onNotFound }: ChatThreadProps) {
   // so the Retry button can resend exactly what failed.
   const lastSentTextRef = useRef("");
   const [failedSends, setFailedSends] = useState<Record<string, string>>({});
+  // Error bubbles caused by running out of credits get a "Top up" action;
+  // `topUpForId` is the bubble whose sheet is open, retried after purchase.
+  const [outOfCreditIds, setOutOfCreditIds] = useState<Record<string, true>>({});
+  const [topUpForId, setTopUpForId] = useState<string | null>(null);
   const citationsSheetRef = useRef<CitationsSheetRef>(null);
   const showCitations = useCallback((citations: Citation[]) => {
     citationsSheetRef.current?.present(citations);
@@ -123,6 +134,10 @@ export function ChatThread({ conversationId, onNotFound }: ChatThreadProps) {
       setMessages((prev) => [...prev, { id, role: "assistant", parts }]);
       if (lastSentTextRef.current) {
         setFailedSends((prev) => ({ ...prev, [id]: lastSentTextRef.current }));
+      }
+      if (IAP_ENABLED && isOutOfCreditsError(err)) {
+        setOutOfCreditIds((prev) => ({ ...prev, [id]: true }));
+        setTopUpForId(id);
       }
     },
   });
@@ -301,6 +316,23 @@ export function ChatThread({ conversationId, onNotFound }: ChatThreadProps) {
               <BotAvatar size={22} />
               <View style={styles.assistantBody}>
                 <ThemedText style={styles.leadText}>{text}</ThemedText>
+                {outOfCreditIds[item.id] ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Top up chat tokens"
+                    disabled={sending}
+                    onPress={() => setTopUpForId(item.id)}
+                    style={({ pressed }) => [
+                      styles.retryButton,
+                      styles.topUpButton,
+                      { opacity: sending ? 0.5 : pressed ? 0.85 : 1 },
+                    ]}>
+                    <Sparkles color="#FFFFFF" size={14} strokeWidth={2.4} />
+                    <ThemedText style={[styles.retryText, styles.topUpText]}>
+                      Top up tokens
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Retry sending"
@@ -334,6 +366,7 @@ export function ChatThread({ conversationId, onNotFound }: ChatThreadProps) {
       failedSends,
       lastMessageId,
       messages,
+      outOfCreditIds,
       retry,
       sending,
       showCitations,
@@ -449,6 +482,17 @@ export function ChatThread({ conversationId, onNotFound }: ChatThreadProps) {
       </View>
 
       <CitationsSheet ref={citationsSheetRef} />
+      {IAP_ENABLED ? (
+        <TopUpCreditsSheet
+          visible={topUpForId !== null}
+          onDismiss={() => setTopUpForId(null)}
+          onPurchased={() => {
+            const id = topUpForId;
+            setTopUpForId(null);
+            if (id) retry(id);
+          }}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -519,6 +563,13 @@ const styles = StyleSheet.create({
     color: Brand.accent,
     fontSize: 14,
     fontWeight: "700",
+  },
+  topUpButton: {
+    backgroundColor: Brand.accent,
+    marginBottom: Spacing.two,
+  },
+  topUpText: {
+    color: "#FFFFFF",
   },
   listEmpty: {
     flexGrow: 1,

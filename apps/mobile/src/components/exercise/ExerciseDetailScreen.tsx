@@ -58,7 +58,7 @@ export function ExerciseDetailScreen() {
     ],
   }));
 
-  const [activeTab, setActiveTab] = useState<"guide" | "history">("guide");
+  const [activeTab, setActiveTab] = useState<"info" | "history">("info");
 
   const {
     data: exercise,
@@ -72,21 +72,21 @@ export function ExerciseDetailScreen() {
     <TabScreen
       appBar={false}
       header={
-        <ScreenAppBar
-          title={exercise?.name ?? "Exercise"}
-          right={
+        <>
+          <ScreenAppBar title={exercise?.name ?? "Exercise"} />
+          <View style={styles.segmentedRow}>
             <SegmentedControl
-              values={["Guide", "History"]}
-              selectedIndex={activeTab === "guide" ? 0 : 1}
+              values={["Info", "History"]}
+              selectedIndex={activeTab === "info" ? 0 : 1}
               onValueChange={(value) =>
-                setActiveTab(value === "Guide" ? "guide" : "history")
+                setActiveTab(value === "Info" ? "info" : "history")
               }
               tintColor={Brand.accent}
               appearance={colorScheme}
               style={styles.segmentedControl}
             />
-          }
-        />
+          </View>
+        </>
       }
       contentStyle={styles.content}
     >
@@ -112,7 +112,7 @@ export function ExerciseDetailScreen() {
       ) : null}
 
       {!isLoading && !isError && exercise ? (
-        activeTab === "guide" ? (
+        activeTab === "info" ? (
           <ScrollView
             contentContainerStyle={[styles.scroll, { paddingBottom: bottomInset }]}
             showsVerticalScrollIndicator={false}
@@ -179,8 +179,12 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: Spacing.four,
   },
+  segmentedRow: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+  },
   segmentedControl: {
-    width: 160,
-    height: 32,
+    width: "100%",
+    height: 36,
   },
 });

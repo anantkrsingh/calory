@@ -18,7 +18,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { getErrorMessage } from '@/api/errors';
+import { getErrorMessage, isOutOfCreditsError } from '@/api/errors';
 import { ScreenAppBar } from '@/components/screen-app-bar';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
@@ -174,6 +174,14 @@ export default function DietPreferencesScreen() {
       await regenerate.mutateAsync(preferences);
       router.back();
     } catch (err) {
+      // 402: out of diet generations for this period.
+      if (isOutOfCreditsError(err)) {
+        Alert.alert('No diet generations left', getErrorMessage(err, ''), [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'See Pro', onPress: () => router.push('/premium') },
+        ]);
+        return;
+      }
       Alert.alert(
         'Couldn’t start your plan',
         getErrorMessage(err, 'Something went wrong. Try again.'),

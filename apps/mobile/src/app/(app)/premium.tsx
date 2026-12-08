@@ -3,9 +3,9 @@ import {
   Check,
   ChefHat,
   Dumbbell,
+  LifeBuoy,
   MessageCircle,
   Sparkles,
-  TrendingUp,
   X,
   Zap,
 } from 'lucide-react-native';
@@ -31,6 +31,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import PrimaryButton from '@/components/ui/PrimaryButton';
 import { Brand, Pressed, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   getActiveEntitlement,
@@ -38,16 +39,17 @@ import {
   IAP_ENABLED,
 } from '@/lib/purchases';
 import {
-  useApiPlans,
   useCancelSubscription,
   useCustomerInfo,
   useIsPro,
   useOfferings,
+  usePremiumOffering,
   usePurchasePackage,
   useRestorePurchases,
-  useSyncSubscription,
 } from '@/queries/purchases.queries';
+import { compactTokens } from '@/queries/chat-credits.queries';
 import { selectUser, useAuthStore } from '@/stores/auth.store';
+import type { PremiumOffering } from '@fitness/types';
 
 type PlanId = 'weekly' | 'monthly' | 'yearly';
 
@@ -57,12 +59,56 @@ const PLAN_META: Record<PlanId, { label: string; per: string; billedAs: string }
   yearly: { label: 'Yearly', per: '/year', billedAs: 'annually' },
 };
 
-const BENEFITS: { icon: ReactNode; label: string }[] = [
-  { icon: <ChefHat size={20} color={Brand.accent} />, label: 'Unlimited AI-generated diet plans' },
-  { icon: <Dumbbell size={20} color={Brand.accent} />, label: 'Unlimited workout & exercise reps history' },
-  { icon: <TrendingUp size={20} color={Brand.accent} />, label: 'Personal records & 1RM progression analytics' },
-  { icon: <MessageCircle size={20} color={Brand.accent} />, label: 'Priority AI coach & workout recommendations' },
-];
+const UNIT: Record<PlanId, string> = { weekly: 'week', monthly: 'month', yearly: 'year' };
+
+/** The selected package's benefits, as configured in admin → Premium. */
+function benefitsFor(
+  plan: PlanId | null,
+  pack: PremiumOffering['packs'][number] | undefined,
+  freeRepsHistoryDays: number | null | undefined,
+): { icon: ReactNode; label: string }[] {
+  const benefits: { icon: ReactNode; label: string }[] = [];
+  const dietBenefit = {
+    icon: <ChefHat size={20} color={Brand.accent} />,
+    label: 'AI diet plan generation',
+  };
+  if (pack) {
+    const every =
+      pack.period === 'one_time'
+        ? plan
+          ? `/${UNIT[plan]}`
+          : ''
+        : pack.period === 'weekly'
+          ? '/week'
+          : '/month';
+    if (pack.tokens > 0) {
+      benefits.push({
+        icon: <MessageCircle size={20} color={Brand.accent} />,
+        label: `More AI Coach Access · ${compactTokens(pack.tokens)} tokens${every}`,
+      });
+    }
+    if (pack.dietGenerations > 0) {
+      dietBenefit.label = `AI diet plan generation · ${pack.dietGenerations}${every}`;
+    }
+  } else {
+    benefits.push({
+      icon: <MessageCircle size={20} color={Brand.accent} />,
+      label: 'More AI Coach Access',
+    });
+  }
+  benefits.push(dietBenefit);
+  if (freeRepsHistoryDays) {
+    benefits.push({
+      icon: <Dumbbell size={20} color={Brand.accent} />,
+      label: 'Unlimited workout & exercise reps history',
+    });
+  }
+  benefits.push({
+    icon: <LifeBuoy size={20} color={Brand.accent} />,
+    label: 'Priority Customer Support',
+  });
+  return benefits;
+}
 
 const LEGAL_LINKS: { label: string; url: string }[] = [
   { label: 'Terms', url: 'https://caloryfitness.netlify.app/terms' },
@@ -83,31 +129,28 @@ function messageFor(error: unknown, fallback: string): string {
   return purchasesError?.message || fallback;
 }
 
-function calculateExpirationDate(durationInDays: number | null): string | null {
-  if (!durationInDays) return null;
-  return new Date(Date.now() + durationInDays * 24 * 60 * 60 * 1000).toISOString();
-}
-
 export default function PremiumScreen() {
   const router = useRouter();
   const theme = useTheme();
+  const isDark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
   const user = useAuthStore(selectUser);
   const [selected, setSelected] = useState<PlanId | null>(null);
-  const [selectedApiPlanId, setSelectedApiPlanId] = useState<string | null>(null);
 
   const offeringsQuery = useOfferings();
   const customerInfoQuery = useCustomerInfo();
-  const apiPlansQuery = useApiPlans();
   const purchase = usePurchasePackage();
   const restore = useRestorePurchases();
-  const syncSubscription = useSyncSubscription();
   const cancelSubscription = useCancelSubscription();
   const isPro = useIsPro();
-  const isLoading =
-    offeringsQuery.isPending && (apiPlansQuery.isPending || !apiPlansQuery.data);
+  const isLoading = offeringsQuery.isPending;
 
-  const offering = offeringsQuery.data?.current ?? null;
+  const premiumOffering = usePremiumOffering();
+  const lookupKey = premiumOffering.data?.offeringLookupKey;
+  const offering =
+    (lookupKey ? offeringsQuery.data?.all[lookupKey] : undefined) ??
+    offeringsQuery.data?.current ??
+    null;
   const packagesByPlan: Partial<Record<PlanId, PurchasesPackage>> = {
     weekly: offering?.weekly ?? undefined,
     monthly: offering?.monthly ?? undefined,
@@ -118,85 +161,32 @@ export default function PremiumScreen() {
   );
   const effectiveSelected = selected ?? availablePlans[0] ?? null;
   const selectedPackage = effectiveSelected ? packagesByPlan[effectiveSelected] : undefined;
-
-  // Fallback: active backend plans when RevenueCat offering is empty/unavailable
-  const apiPlans = apiPlansQuery.data ?? [];
-  const effectiveApiPlan =
-    apiPlans.find((p) => p.id === selectedApiPlanId) ?? apiPlans[0] ?? null;
+  const benefits = benefitsFor(
+    effectiveSelected,
+    premiumOffering.data?.packs.find((p) => p.packageLookupKey === selectedPackage?.identifier),
+    premiumOffering.data?.freeRepsHistoryDays,
+  );
 
   const isProcessing =
     purchase.isPending ||
     restore.isPending ||
-    syncSubscription.isPending ||
     cancelSubscription.isPending;
 
   const handleContinue = async () => {
-    // 1. Native RevenueCat purchase flow if package available
-    if (selectedPackage && effectiveSelected) {
-      try {
-        const customerInfo = await purchase.mutateAsync(selectedPackage);
-        if (hasActiveEntitlement(customerInfo)) {
-          Alert.alert('Welcome to Calory Pro 🎉', 'Your subscription is now active.', [
-            { text: 'OK', onPress: () => router.back() },
-          ]);
-        } else {
-          router.back();
-        }
-      } catch (error) {
-        const code = (error as Partial<PurchasesError> | undefined)?.code;
-        if (code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return;
-        Alert.alert('Purchase failed', messageFor(error, 'Something went wrong. Try again.'));
+    if (!selectedPackage) return;
+    try {
+      const customerInfo = await purchase.mutateAsync(selectedPackage);
+      if (hasActiveEntitlement(customerInfo)) {
+        Alert.alert('Welcome to Calory Pro 🎉', 'Your subscription is now active.', [
+          { text: 'OK', onPress: () => router.back() },
+        ]);
+      } else {
+        router.back();
       }
-      return;
-    }
-
-    // 2. Direct activation/sync flow for API plans (only allowed in development/sandbox)
-    if (effectiveApiPlan) {
-      if (!__DEV__) {
-        Alert.alert(
-          'Store Unavailable',
-          'Could not connect to the Google Play / App Store. Please check your network connection and try again.',
-        );
-        return;
-      }
-
-      try {
-        const entitlementIds =
-          effectiveApiPlan.revenueCatEntitlementIds.length > 0
-            ? effectiveApiPlan.revenueCatEntitlementIds
-            : ['pro'];
-        const durationInDays =
-          effectiveApiPlan.durationDays ??
-          (effectiveApiPlan.duration === 'yearly'
-            ? 365
-            : effectiveApiPlan.duration === 'monthly'
-              ? 30
-              : effectiveApiPlan.duration === 'weekly'
-                ? 7
-                : null);
-
-        const expirationDate = calculateExpirationDate(durationInDays);
-
-        const result = await syncSubscription.mutateAsync({
-          entitlementIds,
-          storeProductId: effectiveApiPlan.storeProductId ?? effectiveApiPlan.id,
-          expirationDate,
-          isSandbox: true,
-        });
-
-        if (result.success) {
-          Alert.alert(
-            `Welcome to ${effectiveApiPlan.name} 🎉`,
-            'Your Pro subscription is now active.',
-            [{ text: 'OK', onPress: () => router.back() }],
-          );
-        }
-      } catch (error) {
-        Alert.alert(
-          'Activation failed',
-          messageFor(error, 'Could not activate subscription. Try again.'),
-        );
-      }
+    } catch (error) {
+      const code = (error as Partial<PurchasesError> | undefined)?.code;
+      if (code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return;
+      Alert.alert('Purchase failed', messageFor(error, 'Something went wrong. Try again.'));
     }
   };
 
@@ -243,7 +233,7 @@ export default function PremiumScreen() {
             Calory Pro
           </ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-            Unlimited AI coaching. Reps history. Complete nutrition.
+            More AI Coach Access. AI diet plans. Priority support.
           </ThemedText>
         </View>
 
@@ -285,7 +275,7 @@ export default function PremiumScreen() {
         ) : (
           <>
             <View style={styles.benefits}>
-              {BENEFITS.map(({ icon, label }) => (
+              {benefits.map(({ icon, label }) => (
                 <View key={label} style={styles.benefitRow}>
                   {icon}
                   <ThemedText style={styles.benefitLabel}>{label}</ThemedText>
@@ -302,7 +292,7 @@ export default function PremiumScreen() {
             ) : availablePlans.length > 0 ? (
               <>
                 <View style={styles.plansRow}>
-                  {(['monthly', 'yearly'] as PlanId[])
+                  {(['yearly', 'monthly'] as PlanId[])
                     .filter((id) => packagesByPlan[id])
                     .map((id) => (
                       <PlanCard
@@ -332,6 +322,7 @@ export default function PremiumScreen() {
                     void handleContinue();
                   }}
                   disabled={isProcessing || !selectedPackage}
+                  textStyle={{ color: isDark ? '#FFFFFF' : '#000000' }}
                   style={styles.continueButton}
                 />
 
@@ -340,70 +331,6 @@ export default function PremiumScreen() {
                     {detailTextFor(effectiveSelected, selectedPackage)}
                   </ThemedText>
                 ) : null}
-              </>
-            ) : apiPlans.length > 0 ? (
-              // API Plans Fallback
-              <>
-                <View style={styles.apiPlansGrid}>
-                  {apiPlans.map((plan) => {
-                    const isSelected = effectiveApiPlan?.id === plan.id;
-                    return (
-                      <Pressable
-                        key={plan.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isSelected }}
-                        onPress={() => setSelectedApiPlanId(plan.id)}
-                        style={[
-                          styles.apiPlanCard,
-                          {
-                            backgroundColor: isSelected
-                              ? theme.backgroundSelected
-                              : theme.backgroundElement,
-                            borderColor: isSelected ? Brand.accent : theme.border,
-                          },
-                        ]}>
-                        <View style={styles.apiPlanHeader}>
-                          <ThemedText fontWeight="700" style={styles.apiPlanName}>
-                            {plan.name}
-                          </ThemedText>
-                          {plan.duration === 'yearly' ? (
-                            <View style={styles.badgePill}>
-                              <ThemedText style={styles.badgePillText}>POPULAR</ThemedText>
-                            </View>
-                          ) : null}
-                        </View>
-                        <ThemedText fontWeight="700" style={styles.apiPlanPrice}>
-                          {plan.price > 0 ? `${plan.currency} ${plan.price}` : 'Free'}
-                          <ThemedText themeColor="textSecondary" style={styles.planPer}>
-                            {` / ${plan.duration}`}
-                          </ThemedText>
-                        </ThemedText>
-                        {plan.benefits.length > 0 ? (
-                          <View style={styles.apiPlanBenefits}>
-                            {plan.benefits.slice(0, 3).map((b, i) => (
-                              <View key={i} style={styles.apiBenefitRow}>
-                                <Check size={14} color={Brand.accent} />
-                                <ThemedText type="small" numberOfLines={1}>
-                                  {b}
-                                </ThemedText>
-                              </View>
-                            ))}
-                          </View>
-                        ) : null}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <PrimaryButton
-                  label={`Get ${effectiveApiPlan?.name ?? 'Pro'}`}
-                  loading={isProcessing}
-                  onPress={() => {
-                    void handleContinue();
-                  }}
-                  disabled={isProcessing || !effectiveApiPlan}
-                  style={styles.continueButton}
-                />
               </>
             ) : (
               <ThemedText themeColor="textSecondary" style={styles.unavailableText}>
@@ -465,6 +392,7 @@ function ProStatus({
   isCancelling: boolean;
 }) {
   const theme = useTheme();
+  const isDark = useColorScheme() === 'dark';
   const entitlement = getActiveEntitlement(customerInfo);
   const expirationDate = entitlement?.expirationDate || user?.planExpiresAt;
   const isSandbox = Boolean(entitlement?.isSandbox);
@@ -524,17 +452,17 @@ function ProStatus({
           <View style={styles.proMetricItem}>
             <Zap size={18} color={Brand.accent} />
             <ThemedText fontWeight="700">
-              {user?.remainingCredits ?? 'Unlimited'}
+              {compactTokens(user?.premiumTokens ?? 0)}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              AI Credits
+              AI Coach Tokens
             </ThemedText>
           </View>
           <View style={styles.proMetricItem}>
-            <Dumbbell size={18} color={Brand.accent} />
-            <ThemedText fontWeight="700">Unlimited</ThemedText>
+            <ChefHat size={18} color={Brand.accent} />
+            <ThemedText fontWeight="700">{user?.dietGenerationsLeft ?? 0}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              Reps History
+              Diet Plans Left
             </ThemedText>
           </View>
         </View>
@@ -543,19 +471,19 @@ function ProStatus({
           <View style={styles.membershipBenefitItem}>
             <Check size={16} color={Brand.accent} />
             <ThemedText style={styles.membershipBenefitLabel}>
-              Unlimited AI diet & meal planning
+              AI diet plan generation
             </ThemedText>
           </View>
           <View style={styles.membershipBenefitItem}>
             <Check size={16} color={Brand.accent} />
             <ThemedText style={styles.membershipBenefitLabel}>
-              Unlimited workout & reps progression history
+              More AI Coach Access
             </ThemedText>
           </View>
           <View style={styles.membershipBenefitItem}>
             <Check size={16} color={Brand.accent} />
             <ThemedText style={styles.membershipBenefitLabel}>
-              Priority AI responses & cloud sync
+              Priority Customer Support
             </ThemedText>
           </View>
         </View>
@@ -563,7 +491,7 @@ function ProStatus({
         <PrimaryButton
           label="Manage Subscription"
           onPress={onManage}
-          textStyle={styles.manageButtonText}
+          textStyle={[styles.manageButtonText, { color: isDark ? '#FFFFFF' : '#000000' }]}
           style={styles.membershipActionButton}
         />
 
@@ -617,10 +545,13 @@ type PlanCardProps = {
   onPress: () => void;
 };
 
-/** One of the boxed plans (Monthly / Yearly) shown side by side. */
+/** A full-width plan row (Yearly / Monthly), stacked above Weekly. */
 function PlanCard({ id, pkg, badge, selected, onPress }: PlanCardProps) {
   const theme = useTheme();
-  const { label, per } = PLAN_META[id];
+  const { label } = PLAN_META[id];
+  // Yearly reads as a monthly price, with the real charge underneath.
+  const perMonth = id === 'yearly' ? pkg.product.pricePerMonthString : null;
+  const per = perMonth ? '/month' : PLAN_META[id].per;
 
   return (
     <Pressable
@@ -645,12 +576,20 @@ function PlanCard({ id, pkg, badge, selected, onPress }: PlanCardProps) {
       <ThemedText fontWeight="700" style={styles.planLabel}>
         {label}
       </ThemedText>
-      <ThemedText fontWeight="700" style={styles.planPrice}>
-        {pkg.product.priceString}
-      </ThemedText>
-      <ThemedText themeColor="textSecondary" style={styles.planPer}>
-        {per}
-      </ThemedText>
+      <View style={styles.planPriceBlock}>
+        <ThemedText fontWeight="700" style={styles.planPrice}>
+          {perMonth ?? pkg.product.priceString}
+          <ThemedText themeColor="textSecondary" style={styles.planPer}>
+            {' '}
+            {per}
+          </ThemedText>
+        </ThemedText>
+        {perMonth ? (
+          <ThemedText themeColor="textSecondary" style={styles.planPer}>
+            {pkg.product.priceString} billed yearly
+          </ThemedText>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -741,17 +680,22 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.five,
   },
   plansRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-    marginBottom: Spacing.two,
+    gap: Spacing.three,
+    marginBottom: Spacing.three,
   },
   planCard: {
-    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
     borderRadius: 18,
     borderWidth: 2,
     paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.two,
-    alignItems: 'center',
+    paddingHorizontal: Spacing.three,
+  },
+  planPriceBlock: {
+    flexShrink: 1,
+    alignItems: 'flex-end',
   },
   planBadge: {
     position: 'absolute',
@@ -838,50 +782,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.8,
     color: Brand.accent,
-  },
-  apiPlansGrid: {
-    gap: Spacing.three,
-    marginBottom: Spacing.four,
-  },
-  apiPlanCard: {
-    borderRadius: 16,
-    borderWidth: 1.5,
-    padding: Spacing.three,
-  },
-  apiPlanHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.half,
-  },
-  apiPlanName: {
-    fontSize: 16,
-  },
-  badgePill: {
-    backgroundColor: Brand.accent,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  badgePillText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  apiPlanPrice: {
-    fontSize: 20,
-    marginBottom: Spacing.two,
-  },
-  apiPlanBenefits: {
-    gap: 4,
-    borderTopWidth: StyleSheet.hairlineWidth || 1,
-    borderTopColor: 'rgba(150, 150, 150, 0.2)',
-    paddingTop: Spacing.two,
-  },
-  apiBenefitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
   },
   proMetrics: {
     flexDirection: 'row',

@@ -9,6 +9,8 @@ import {
   BookOpen,
   Check,
   ChevronRight,
+  Coins,
+  CreditCard,
   Dumbbell,
   FileText,
   Flame,
@@ -46,6 +48,7 @@ import {
   type DeleteAccountSheetRef,
 } from "@/components/profile/DeleteAccountSheet";
 import { PremiumUpsellCard } from "@/components/profile/PremiumUpsellCard";
+import { GOLD_INK, GoldFill } from "@/components/ui/GoldCard";
 import { CitationsSheet, type CitationsSheetRef } from "@/components/ui/CitationsSheet";
 import { PROFILE_CITATIONS, PROFILE_CITATIONS_DESCRIPTION } from "@/constants/citations";
 import Chip from "@/components/ui/Chip";
@@ -54,6 +57,8 @@ import { BottomTabInset, Brand, Pressed, Spacing } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTheme } from "@/hooks/use-theme";
 import { displayNameOf, initialsOf } from "@/lib/user";
+import { IAP_ENABLED } from "@/lib/purchases";
+import { useIsPro } from "@/queries/purchases.queries";
 import { useUpdateProfile } from "@/queries/users.queries";
 import { selectUser, useAuthStore } from "@/stores/auth.store";
 import { useThemeStore } from "@/stores/theme.store";
@@ -124,6 +129,16 @@ export default function ProfileScreen() {
   const clearAuth = useAuthStore((state) => state.clear);
   const updateProfile = useUpdateProfile();
   const isDarkMode = useColorScheme() === "dark";
+  const isPro = useIsPro();
+  const accountMenuItems: MenuItem[] = [
+    ...(IAP_ENABLED
+      ? [{ key: "chat_tokens", icon: Coins, label: "Chat Tokens" }]
+      : []),
+    ...(isPro
+      ? [{ key: "subscription", icon: CreditCard, label: "Manage Subscription" }]
+      : []),
+    ...ACCOUNT_MENU_ITEMS,
+  ];
   const setThemePreference = useThemeStore((s) => s.setPreference);
   const deleteAccountSheetRef = useRef<DeleteAccountSheetRef>(null);
   const citationsSheetRef = useRef<CitationsSheetRef>(null);
@@ -155,6 +170,12 @@ export default function ProfileScreen() {
         break;
       case "help":
         router.push("/help");
+        break;
+      case "chat_tokens":
+        router.push("/chat-tokens");
+        break;
+      case "subscription":
+        router.push("/subscription");
         break;
     }
   };
@@ -233,16 +254,20 @@ export default function ProfileScreen() {
       >
         <View style={[cardStyle, styles.userCard]}>
           <View style={[styles.avatar, { backgroundColor: Brand.accent }]}>
+            {isPro ? <GoldFill /> : null}
             {user?.profile.avatarUrl ? (
               <Image
                 source={{ uri: user.profile.avatarUrl }}
-                style={styles.avatarImage}
+                style={[styles.avatarImage, isPro && styles.avatarImagePro]}
                 contentFit="cover"
                 transition={150}
                 accessibilityIgnoresInvertColors
               />
             ) : (
-              <ThemedText fontWeight="700" style={styles.avatarInitials}>
+              <ThemedText
+                fontWeight="700"
+                style={[styles.avatarInitials, isPro && { color: GOLD_INK }]}
+              >
                 {initialsOf(user)}
               </ThemedText>
             )}
@@ -270,13 +295,13 @@ export default function ProfileScreen() {
 
         {user ? (
           <View style={cardStyle}>
-            {ACCOUNT_MENU_ITEMS.map((option, index) => (
+            {accountMenuItems.map((option, index) => (
               <MenuRow
                 key={option.key}
                 icon={option.icon}
                 label={option.label}
                 onPress={() => handleAccountMenuPress(option.key)}
-                showDivider={index < ACCOUNT_MENU_ITEMS.length - 1}
+                showDivider={index < accountMenuItems.length - 1}
               />
             ))}
           </View>
@@ -563,6 +588,12 @@ const styles = StyleSheet.create({
     borderRadius: AVATAR_SIZE / 2,
   },
   avatarInitials: { color: "#FFFFFF", fontSize: 22 },
+  /** Shrinks the photo so the gold fill shows as a ring. */
+  avatarImagePro: {
+    width: AVATAR_SIZE - 6,
+    height: AVATAR_SIZE - 6,
+    borderRadius: (AVATAR_SIZE - 6) / 2,
+  },
   userInfo: { flex: 1, gap: Spacing.half },
   userName: { fontSize: 17, lineHeight: 22 },
   row: {

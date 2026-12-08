@@ -33,6 +33,7 @@ import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import PrimaryButton from '@/components/ui/PrimaryButton';
 import { Brand, Pressed, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   useAddTicketComment,
@@ -124,6 +125,7 @@ function mimeTypeForAttachment(name?: string | null, mimeType?: string | null): 
 
 export default function HelpScreen() {
   const theme = useTheme();
+  const isDark = useColorScheme() === 'dark';
   const sheetRef = useRef<TrueSheet>(null);
   const detailSheetRef = useRef<TrueSheet>(null);
   const tickets = useTickets({ page: 1, limit: 10 });
@@ -331,7 +333,7 @@ export default function HelpScreen() {
           label="Create Ticket"
           onPress={() => void sheetRef.current?.present()}
           style={styles.createButton}
-          textStyle={styles.createButtonText}
+          textStyle={[styles.createButtonText, { color: isDark ? '#FFFFFF' : '#000000' }]}
         />
       </KeyboardAwareScrollView>
 
@@ -509,6 +511,7 @@ export default function HelpScreen() {
             onPress={() => void submitForm(submit)()}
             disabled={!canSubmit}
             style={styles.submitButton}
+            textStyle={{ color: isDark ? '#FFFFFF' : '#000000' }}
           />
         </KeyboardAwareScrollView>
       </TrueSheet>
@@ -636,7 +639,7 @@ export default function HelpScreen() {
               onPress={() => void commentForm.handleSubmit(submitComment)()}
               disabled={commentText.trim().length === 0 || commenting}
               style={styles.submitButton}
-              textStyle={styles.createButtonText}
+              textStyle={[styles.createButtonText, { color: isDark ? '#FFFFFF' : '#000000' }]}
             />
           </KeyboardAwareScrollView>
         ) : null}

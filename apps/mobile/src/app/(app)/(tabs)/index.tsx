@@ -26,7 +26,6 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { PermissionRationaleModal } from "@/components/ui/PermissionRationaleModal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Brand, BottomTabInset, Spacing } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
 import { useRegisterPushNotifications } from "@/hooks/use-register-push-notifications";
 import { useStepsTracker } from "@/hooks/use-steps-tracker";
 import { currentWeekDates, todayIsoDate, weekdayName } from "@/lib/date";
@@ -42,7 +41,6 @@ const MAX_RECONCILE_REFETCHES = 4;
 
 export default function HomeScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const user = useAuthStore(selectUser);
   const weekProgressSheetRef = useRef<WeekProgressSheetRef>(null);
@@ -219,11 +217,7 @@ export default function HomeScreen() {
               ) : (
                 <>
                   <View style={styles.ringsRow}>
-                    <View
-                      style={[
-                        styles.ringCard,
-                        { backgroundColor: theme.surface, borderColor: theme.border },
-                      ]}>
+                    <View style={styles.ringCard}>
                       <CircularProgressRing
                         value={steps}
                         target={stepsGoal}
@@ -239,11 +233,7 @@ export default function HomeScreen() {
                         }
                       />
                     </View>
-                    <View
-                      style={[
-                        styles.ringCard,
-                        { backgroundColor: theme.surface, borderColor: theme.border },
-                      ]}>
+                    <View style={styles.ringCard}>
                       <CircularProgressRing
                         value={burned}
                         target={target}
@@ -383,9 +373,6 @@ const styles = StyleSheet.create({
   },
   ringCard: {
     alignItems: "center",
-    borderCurve: "continuous",
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth || 1,
     flex: 1,
     padding: Spacing.three,
   },

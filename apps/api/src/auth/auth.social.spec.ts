@@ -48,6 +48,7 @@ function makeService(user: UserRecord | null) {
           id: 'new-id',
           role: 'user',
           planExpiresAt: null,
+          premiumTokensExpireAt: null,
           createdAt: new Date(),
           updatedAt: new Date(),
           ...data,
@@ -100,6 +101,7 @@ const baseUser = {
   },
   linkedAccounts: [],
   planExpiresAt: null,
+  premiumTokensExpireAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 };

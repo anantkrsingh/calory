@@ -1,4 +1,4 @@
-import type { AppSettings, Paginated, Plan, User } from "@fitness/types";
+import type { AppSettings, Paginated, PremiumConfig, User } from "@fitness/types";
 import type { Metadata } from "next";
 
 import { UserTableClient } from "@/components/user-table-client";
@@ -20,9 +20,9 @@ export default async function UsersPage({
   const { page: pageParam, search } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
 
-  const [usersRes, plansRes, settingsRes] = await Promise.all([
+  const [usersRes, premium, settingsRes] = await Promise.all([
     apiFetch<Paginated<User>>(`/users?${buildQuery(page, search)}`),
-    apiFetch<Plan[]>("/plans").catch(() => []),
+    apiFetch<PremiumConfig>("/subscriptions/admin/config").catch(() => null),
     apiFetch<AppSettings>("/settings").catch(() => null),
   ]);
 
@@ -55,7 +55,7 @@ export default async function UsersPage({
       <UserTableClient
         users={users}
         meta={meta}
-        plans={plansRes}
+        packs={premium?.packs ?? []}
         settings={settingsRes}
         page={page}
         search={search}

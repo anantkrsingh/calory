@@ -1,6 +1,7 @@
 import type {
   AppSettings,
   CalorieConfig,
+  ChatCreditPurchase,
   Citation,
   LoggedPortion,
   PortionFood,
@@ -16,7 +17,6 @@ import type {
   NotificationCampaign,
   NotificationDelivery,
   NotificationDeliveryCounts,
-  Plan,
   Routine,
   SupportTicket,
   User,
@@ -27,6 +27,7 @@ import type {
 
 import type {
   AppSettingsRow,
+  ChatCreditPurchaseRow,
   CitationComposite,
   DailyMealLogRow,
   PortionFoodRow,
@@ -40,7 +41,6 @@ import type {
   GoalRow,
   NotificationCampaignRow,
   NotificationDeliveryRow,
-  PlanRow,
   RoutineRow,
   SupportTicketAdminRow,
   SupportTicketRow,
@@ -100,33 +100,20 @@ export function toUser(row: UserRow): User {
     },
     totalCredits: row.totalCredits ?? 5,
     remainingCredits: row.remainingCredits ?? 5,
-    planId: orUndefined(row.planId),
+    tokenBalance: row.tokenBalance ?? 0,
+    premiumPackageId: orUndefined(row.premiumPackageId),
     planName: orUndefined(row.planName),
     planExpiresAt: isoOrUndefined(row.planExpiresAt),
+    premiumTokens: row.premiumTokens ?? 0,
+    premiumTokensExpireAt: isoOrUndefined(row.premiumTokensExpireAt ?? null),
+    dietGenerationsLeft: row.dietGenerationsLeft ?? 0,
+    premiumPeriodEndsAt: isoOrUndefined(row.premiumPeriodEndsAt ?? null),
+    premiumStore: orUndefined(row.premiumStore ?? null),
+    premiumManagementUrl: orUndefined(row.premiumManagementUrl ?? null),
+    premiumWillRenew: orUndefined(row.premiumWillRenew ?? null),
     lifetimeInputTokens: row.lifetimeInputTokens ?? 0,
     lifetimeOutputTokens: row.lifetimeOutputTokens ?? 0,
     lifetimeTotalTokens: row.lifetimeTotalTokens ?? 0,
-    createdAt: iso(row.createdAt),
-    updatedAt: iso(row.updatedAt),
-  };
-}
-
-export function toPlan(row: PlanRow): Plan {
-  return {
-    id: row.id,
-    name: row.name,
-    description: orUndefined(row.description),
-    duration: row.duration,
-    durationDays: orUndefined(row.durationDays),
-    price: row.price,
-    currency: row.currency,
-    benefits: row.benefits ?? [],
-    storeProductId: orUndefined(row.storeProductId),
-    revenueCatEntitlementIds: row.revenueCatEntitlementIds ?? [],
-    chatMessagesLimit: orUndefined(row.chatMessagesLimit),
-    tokensLimit: orUndefined(row.tokensLimit),
-    repsHistoryDays: orUndefined(row.repsHistoryDays),
-    isActive: row.isActive,
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
   };
@@ -663,5 +650,27 @@ export function toNotificationDelivery(
     failedAt: isoOrUndefined(row.failedAt),
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
+  };
+}
+
+export function toChatCreditPurchase(
+  row: ChatCreditPurchaseRow & { user?: { email: string } | null },
+): ChatCreditPurchase {
+  return {
+    id: row.id,
+    userId: row.userId,
+    ...(row.user ? { userEmail: row.user.email } : {}),
+    revenueCatPurchaseId: row.revenueCatPurchaseId,
+    storeTransactionId: orUndefined(row.storeTransactionId),
+    productId: row.productId,
+    storeIdentifier: orUndefined(row.storeIdentifier),
+    packageLookupKey: orUndefined(row.packageLookupKey),
+    tokens: row.tokens,
+    revenueUsd: orUndefined(row.revenueUsd),
+    store: orUndefined(row.store),
+    environment: row.environment,
+    purchasedAt: iso(row.purchasedAt),
+    refundedAt: isoOrUndefined(row.refundedAt ?? null),
+    createdAt: iso(row.createdAt),
   };
 }

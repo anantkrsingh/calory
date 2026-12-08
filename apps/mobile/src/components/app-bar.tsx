@@ -3,10 +3,12 @@ import { Link } from 'expo-router';
 import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GOLD_INK, GoldFill } from '@/components/ui/GoldCard';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, MaxContentWidth, Pressed, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { displayNameOf, firstNameOf, initialsOf } from '@/lib/user';
+import { useIsPro } from '@/queries/purchases.queries';
 import { selectUser, useAuthStore } from '@/stores/auth.store';
 
 const AVATAR_SIZE = 42;
@@ -26,6 +28,7 @@ export function AppBar({ style, ...rest }: ViewProps) {
   const firstName = firstNameOf(user);
   const initials = initialsOf(user);
   const avatarUrl = user?.profile.avatarUrl;
+  const isPro = useIsPro();
 
   return (
     <View
@@ -68,6 +71,7 @@ export function AppBar({ style, ...rest }: ViewProps) {
                 styles.avatarCircle,
                 { backgroundColor: Brand.accent },
               ]}>
+              {isPro ? <GoldFill /> : null}
               {avatarUrl ? (
                 <Image
                   source={{ uri: avatarUrl }}
@@ -77,7 +81,9 @@ export function AppBar({ style, ...rest }: ViewProps) {
                   accessibilityIgnoresInvertColors
                 />
               ) : (
-                <ThemedText fontWeight="700" style={styles.initials}>
+                <ThemedText
+                  fontWeight="700"
+                  style={[styles.initials, isPro && { color: GOLD_INK }]}>
                   {initials}
                 </ThemedText>
               )}

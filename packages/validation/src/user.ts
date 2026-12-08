@@ -61,7 +61,7 @@ export const adminUpdateUserSchema = updateUserSchema.extend({
   emailVerified: z.boolean().optional(),
   totalCredits: z.number().int().min(0).optional(),
   remainingCredits: z.number().int().min(0).optional(),
-  planId: z.string().trim().optional().nullable(),
+  premiumPackageId: z.string().trim().optional().nullable(),
   planName: z.string().trim().optional().nullable(),
   planExpiresAt: z.string().trim().optional().nullable(),
 });

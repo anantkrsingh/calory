@@ -1,7 +1,7 @@
 "use client";
 
 import type { User } from "@fitness/types";
-import { Bell, Dumbbell, LifeBuoy, LogOut, Package, Settings, Users as UsersIcon } from "lucide-react";
+import { Bell, Coins, Crown, Dumbbell, LifeBuoy, LogOut, Settings, Users as UsersIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
@@ -9,7 +9,8 @@ import { logoutAction } from "@/lib/logout-action";
 
 const NAV_ITEMS = [
   { href: "/users", label: "Users", icon: UsersIcon },
-  { href: "/plans", label: "Plans", icon: Package },
+  { href: "/premium", label: "Premium", icon: Crown },
+  { href: "/chat-credits", label: "Chat tokens", icon: Coins },
   { href: "/exercises", label: "Exercises", icon: Dumbbell },
   { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/tickets", label: "Tickets", icon: LifeBuoy },

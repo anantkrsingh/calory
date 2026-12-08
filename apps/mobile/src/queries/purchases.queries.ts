@@ -9,7 +9,6 @@ import {
 import type { CustomerInfo, PurchasesOfferings, PurchasesPackage } from 'react-native-purchases';
 
 import {
-  getActiveEntitlement,
   fetchCustomerInfo,
   fetchOfferings,
   hasActiveEntitlement,
@@ -17,7 +16,6 @@ import {
   purchasePackage as purchasePackageRequest,
   restorePurchases as restorePurchasesRequest,
 } from '@/lib/purchases';
-import { plansService } from '@/services/plans.service';
 import {
   subscriptionsService,
   type SyncSubscriptionResult,
@@ -25,8 +23,6 @@ import {
 import { AuthQueries } from '@/queries/auth.queries';
 import { selectIsAuthenticated, useAuthStore } from '@/stores/auth.store';
 import { useDevPurchasesStore } from '@/stores/dev-purchases.store';
-import type { Plan } from '@fitness/types';
-import type { SyncSubscriptionInput } from '@fitness/validation';
 
 export class PurchasesQueries {
   static readonly root = ['purchases'] as const;
@@ -35,7 +31,7 @@ export class PurchasesQueries {
     all: PurchasesQueries.root,
     offerings: () => [...PurchasesQueries.root, 'offerings'] as const,
     customerInfo: () => [...PurchasesQueries.root, 'customer-info'] as const,
-    plans: () => [...PurchasesQueries.root, 'api-plans'] as const,
+    premiumOffering: () => [...PurchasesQueries.root, 'premium-offering'] as const,
   };
 
   static offerings(enabled: boolean) {
@@ -55,15 +51,17 @@ export class PurchasesQueries {
       staleTime: 60 * 1000,
     });
   }
+}
 
-  static plans(enabled: boolean) {
-    return queryOptions({
-      queryKey: PurchasesQueries.keys.plans(),
-      queryFn: () => plansService.list(true),
-      enabled,
-      staleTime: 5 * 60 * 1000,
-    });
-  }
+/** Admin-configured offering and per-package benefits for the paywall. */
+export function usePremiumOffering() {
+  const isAuthenticated = useAuthStore(selectIsAuthenticated);
+  return useQuery({
+    queryKey: PurchasesQueries.keys.premiumOffering(),
+    queryFn: () => subscriptionsService.getOffering(),
+    enabled: IAP_ENABLED && isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  });
 }
 
 /** The current offering's packages, straight from RevenueCat. `null` data
@@ -79,12 +77,6 @@ export function useCustomerInfo(): UseQueryResult<CustomerInfo | null> {
   return useQuery(PurchasesQueries.customerInfo(IAP_ENABLED && isAuthenticated));
 }
 
-/** Fallback plans loaded straight from the API backend. */
-export function useApiPlans(): UseQueryResult<Plan[]> {
-  const isAuthenticated = useAuthStore(selectIsAuthenticated);
-  return useQuery(PurchasesQueries.plans(isAuthenticated));
-}
-
 /** The single flag the rest of the app should gate premium features on. */
 export function useIsPro(): boolean {
   const devSimulateFree = useDevPurchasesStore((s) => s.devSimulateFree);
@@ -98,32 +90,9 @@ export function useIsPro(): boolean {
 
   const isRevenueCatPro = hasActiveEntitlement(data);
   const isBackendPro = Boolean(
-    user?.planId && (!user.planExpiresAt || new Date(user.planExpiresAt) > new Date()),
+    user?.premiumPackageId && (!user.planExpiresAt || new Date(user.planExpiresAt) > new Date()),
   );
   return isRevenueCatPro || isBackendPro;
-}
-
-export function useSyncSubscription(): UseMutationResult<
-  SyncSubscriptionResult,
-  Error,
-  SyncSubscriptionInput
-> {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: SyncSubscriptionInput) => subscriptionsService.sync(input),
-    onSuccess: (result) => {
-      if (result.user) {
-        useAuthStore.getState().setUser(result.user);
-        queryClient.setQueryData(AuthQueries.keys.me(), result.user);
-      }
-      if (__DEV__) {
-        useDevPurchasesStore.getState().resetDevState();
-      }
-      void queryClient.invalidateQueries({ queryKey: PurchasesQueries.keys.customerInfo() });
-      void queryClient.invalidateQueries({ queryKey: AuthQueries.keys.me() });
-    },
-  });
 }
 
 export function useCancelSubscription(): UseMutationResult<
@@ -160,16 +129,9 @@ export function usePurchasePackage(): UseMutationResult<CustomerInfo, Error, Pur
       }
       queryClient.setQueryData(PurchasesQueries.keys.customerInfo(), customerInfo);
 
-      // Immediately sync active purchase to backend user profile
+      // The API reads the subscription from RevenueCat itself.
       try {
-        const activeEntitlements = Object.keys(customerInfo.entitlements.active);
-        const primaryEntitlement = getActiveEntitlement(customerInfo);
-        const result = await subscriptionsService.sync({
-          entitlementIds: activeEntitlements,
-          storeProductId: pkg.product.identifier,
-          expirationDate: primaryEntitlement?.expirationDate ?? null,
-          isSandbox: primaryEntitlement?.isSandbox ?? false,
-        });
+        const result = await subscriptionsService.sync();
 
         if (result.user) {
           useAuthStore.getState().setUser(result.user);
@@ -190,15 +152,9 @@ export function useRestorePurchases(): UseMutationResult<CustomerInfo, Error, vo
     onSuccess: async (customerInfo) => {
       queryClient.setQueryData(PurchasesQueries.keys.customerInfo(), customerInfo);
 
-      // Sync restored entitlements with backend
+      // Sync restored subscription with backend
       try {
-        const activeEntitlements = Object.keys(customerInfo.entitlements.active);
-        const primaryEntitlement = getActiveEntitlement(customerInfo);
-        const result = await subscriptionsService.sync({
-          entitlementIds: activeEntitlements,
-          expirationDate: primaryEntitlement?.expirationDate ?? null,
-          isSandbox: primaryEntitlement?.isSandbox ?? false,
-        });
+        const result = await subscriptionsService.sync();
 
         if (result.user) {
           useAuthStore.getState().setUser(result.user);

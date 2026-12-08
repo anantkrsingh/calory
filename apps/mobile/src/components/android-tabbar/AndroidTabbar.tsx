@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState, type ComponentProps, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
 import {
   Dimensions,
   StyleSheet,
@@ -15,7 +15,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -42,6 +41,10 @@ const TAB_BAR_HEIGHT = ANDROID_TAB_BAR_HEIGHT;
 const HORIZONTAL_PADDING = 16;
 const VERTICAL_PADDING = 8;
 const PILL_TOP = 5;
+const BORDER_WIDTH = 1;
+// How far the pill extends past its tab slot on each side.
+const PILL_BLEED = 8;
+const SPRING = { damping: 20, stiffness: 240, mass: 0.9 };
 
 export function AndroidTabbar({
   state,
@@ -58,16 +61,19 @@ export function AndroidTabbar({
     height: TAB_BAR_HEIGHT,
     width: DeviceWidth - 32,
   });
-  const [isDraggingState, setIsDraggingState] = useState(false);
   // Remount BlurView once the target has a native node (findNodeHandle needs it).
   const [blurReady, setBlurReady] = useState(() => Boolean(blurTarget.current));
 
-  const buttonWidth = (dimensions.width + 50) / state.routes.length;
+  // Width of one tab slot: bar width minus padding and border, split evenly.
+  const buttonWidth =
+    (dimensions.width - 2 * HORIZONTAL_PADDING - 2 * BORDER_WIDTH) /
+    state.routes.length;
   const pillHeight = TAB_BAR_HEIGHT - VERTICAL_PADDING * 1.5;
 
   const tabPositionX = useSharedValue(buttonWidth * state.index);
   const dragX = useSharedValue(0);
   const isDragging = useSharedValue(0);
+  const lastButtonWidth = useRef(buttonWidth);
 
   useEffect(() => {
     if (blurReady) return;
@@ -84,15 +90,18 @@ export function AndroidTabbar({
     });
   };
 
+  // Single source of truth for the pill: spring to the active tab whenever it
+  // changes. A layout change (first measure) snaps instead of animating.
   useEffect(() => {
-    if (!isDraggingState) {
-      tabPositionX.set(
-        withTiming(buttonWidth * state.index, {
-          duration: 100,
-        }),
-      );
+    if (isDragging.get()) return;
+    const target = buttonWidth * state.index;
+    if (lastButtonWidth.current !== buttonWidth) {
+      lastButtonWidth.current = buttonWidth;
+      tabPositionX.set(target);
+    } else {
+      tabPositionX.set(withSpring(target, SPRING));
     }
-  }, [state.index, buttonWidth, isDraggingState, tabPositionX]);
+  }, [state.index, buttonWidth, isDragging, tabPositionX]);
 
   const navigateToTab = (index: number) => {
     const route = state.routes[index];
@@ -102,9 +111,10 @@ export function AndroidTabbar({
   };
 
   const panGesture = Gesture.Pan()
+    // Ignore tiny finger jitter on taps so they don't start a drag.
+    .activeOffsetX([-10, 10])
     .onStart(() => {
       isDragging.set(1);
-      runOnJS(setIsDraggingState)(true);
       dragX.set(tabPositionX.get());
     })
     .onUpdate((e) => {
@@ -114,53 +124,22 @@ export function AndroidTabbar({
     })
     .onEnd(() => {
       isDragging.set(0);
-      runOnJS(setIsDraggingState)(false);
       const currentIndex = Math.round(tabPositionX.get() / buttonWidth);
       const clampedIndex = Math.max(
         0,
         Math.min(state.routes.length - 1, currentIndex),
       );
 
-      tabPositionX.set(
-        withSpring(buttonWidth * clampedIndex, {
-          damping: 20,
-          stiffness: 300,
-        }),
-      );
+      tabPositionX.set(withSpring(buttonWidth * clampedIndex, SPRING));
 
       if (clampedIndex !== state.index) {
         runOnJS(navigateToTab)(clampedIndex);
       }
     });
 
-  const animatedBackgroundStyle = useAnimatedStyle(() => {
-    let offset = 0;
-    switch (state.index) {
-      case 0:
-        offset = 5;
-        break;
-      case 1:
-        offset = -10;
-        break;
-      case 2:
-        offset = -26;
-        break;
-      case 3:
-        offset = -43;
-        break;
-      case 4:
-        offset = -60;
-        break;
-    }
-
-    return {
-      transform: [
-        {
-          translateX: tabPositionX.get() + offset,
-        },
-      ],
-    };
-  });
+  const animatedBackgroundStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tabPositionX.get() }],
+  }));
 
   const tabButtons = state.routes.map((route, index) => {
     const { options } = descriptors[route.key];
@@ -174,13 +153,6 @@ export function AndroidTabbar({
     const isFocused = state.index === index;
 
     const onPress = () => {
-      tabPositionX.set(
-        withSpring(buttonWidth * index, {
-          damping: 20,
-          stiffness: 300,
-        }),
-      );
-
       const event = navigation.emit({
         type: 'tabPress',
         target: route.key,
@@ -218,7 +190,7 @@ export function AndroidTabbar({
         style={[
           styles.backgroundPill,
           {
-            width: buttonWidth,
+            width: buttonWidth + PILL_BLEED * 2,
             height: pillHeight,
             backgroundColor: Brand.cream,
           },
@@ -290,13 +262,13 @@ const styles = StyleSheet.create({
     boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)',
     position: 'relative',
     overflow: 'hidden',
-    borderWidth: 1,
+    borderWidth: BORDER_WIDTH,
   },
   backgroundPill: {
     position: 'absolute',
     borderRadius: 999,
     borderCurve: 'continuous',
-    left: 1,
+    left: HORIZONTAL_PADDING - PILL_BLEED,
     top: PILL_TOP,
   },
   tabBarItem: {

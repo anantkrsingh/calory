@@ -424,15 +424,34 @@ model User {
 
   totalCredits     Int       @default(5)
   remainingCredits Int       @default(5)
-  planId           String?   @db.ObjectId
+  /// Premium package (RevenueCat package id) the user is subscribed to.
+  /// Pro = set and `planExpiresAt` is null or in the future.
+  premiumPackageId String?
   planName         String?
   planExpiresAt    DateTime?
-  plan             Plan?     @relation(fields: [planId], references: [id])
+  /// Current premium allowance, refilled from the package's benefits every
+  /// cap period (see `premiumPeriodEndsAt`). No carry-over.
+  premiumTokens         Int       @default(0)
+  premiumTokensExpireAt DateTime?
+  dietGenerationsLeft   Int       @default(0)
+  premiumPeriodEndsAt   DateTime?
+  /// From RevenueCat: where the subscription is billed (`app_store`,
+  /// `play_store`, …), its manage/cancel page and whether it auto-renews.
+  premiumStore          String?
+  premiumManagementUrl  String?
+  premiumWillRenew      Boolean?
+  /// Free-tier diet generations; refilled per `AppSettings.freeDietPeriod`.
+  freeDietsLeft         Int       @default(0)
+  freeDietsResetAt      DateTime?
 
   /// Lifetime chat token usage, summed across every assistant reply.
   lifetimeInputTokens  Int @default(0)
   lifetimeOutputTokens Int @default(0)
   lifetimeTotalTokens  Int @default(0)
+
+  /// Purchased chat tokens. Spent only once `remainingCredits` (free/plan
+  /// message credits) is 0 — each reply then deducts its total tokens.
+  tokenBalance Int @default(0)
 
   /// Exercise ids this user has favorited — shown pinned above the muscle-wise
   /// browse on the Build screen.
@@ -458,6 +477,7 @@ model User {
   notificationDeliveries NotificationDelivery[]
   supportTickets SupportTicket[]
   chatPrivacyAcceptance ChatPrivacyAcceptance?
+  chatCreditPurchases ChatCreditPurchase[]
 
   @@map("users")
 }
@@ -492,29 +512,6 @@ model SupportTicket {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@map("support_tickets")
-}
-
-model Plan {
-  id             String   @id @default(auto()) @map("_id") @db.ObjectId
-  name           String   @unique
-  description    String?
-  duration       String   // e.g. "monthly", "yearly", "weekly", "lifetime"
-  durationDays   Int?     // e.g. 30, 365
-  price          Float    @default(0)
-  currency       String   @default("USD")
-  benefits       String[] // Array of feature bullet points
-  storeProductId String?  // RevenueCat / Play Store / App Store ID
-  revenueCatEntitlementIds String[] @default([]) // RevenueCat entitlement identifiers unlocked by this plan
-  chatMessagesLimit Int?   // Maximum chat messages included in the plan cycle
-  tokensLimit       Int?   // Maximum AI tokens included in the plan cycle
-  repsHistoryDays   Int?   // Number of days of reps/history visible to the user
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  users User[]
-
-  @@map("plans")
 }
 
 /// One step of an exercise's illustrated how-to, distinct from `Exercise.instructions`
@@ -992,11 +989,66 @@ model PortionFood {
 }
 
 /// App-wide configuration edited from the admin panel. Always exactly one row.
+/// One store product behind a chat-credit package (one per app/store).
+type ChatCreditProduct {
+  /// RevenueCat product id (`prod…`) — what the v2 purchases API reports.
+  productId       String
+  /// App Store / Play Store product identifier — what webhooks report.
+  storeIdentifier String
+  appId           String?
+  /// ISO-8601 subscription duration (e.g. P1M); null for one-time products.
+  duration        String?
+}
+
+/// Benefits of one subscription package in the premium offering.
+type PremiumPack {
+  packageId        String
+  packageLookupKey String
+  displayName      String?
+  products         ChatCreditProduct[]
+  /// Chat tokens granted every cap period.
+  tokens           Int
+  /// Diet plan generations allowed every cap period.
+  dietGenerations  Int
+  /// "weekly" | "monthly" — refills every week/month; "one_time" — once
+  /// per subscription term (refilled on renewal).
+  period           String
+  /// "weekly" | "monthly" | "custom" (tokenExpiryDays) | "subscription_end".
+  tokenExpiry      String?
+  tokenExpiryDays  Int?
+}
+
+/// A package in the chat-credits offering and how many credits it grants.
+type ChatCreditPack {
+  packageId        String
+  packageLookupKey String
+  displayName      String?
+  /// Chat tokens the package adds to the user's `tokenBalance`.
+  tokens           Int
+  products         ChatCreditProduct[]
+}
+
 model AppSettings {
   id             String          @id @default(auto()) @map("_id") @db.ObjectId
   freeChatsLimit Int             @default(5)
   aiPrompts      AiPromptConfig[]
   calorieConfig  CalorieConfig?
+
+  /// RevenueCat offering sold as chat-credit top-ups (chosen in admin).
+  chatCreditsOfferingId        String?
+  chatCreditsOfferingLookupKey String?
+  chatCreditPacks              ChatCreditPack[]
+
+  /// RevenueCat subscription offering and each package's benefits.
+  premiumOfferingId        String?
+  premiumOfferingLookupKey String?
+  premiumPacks             PremiumPack[]
+  /// Reps-history days free users can see; null = unlimited. Pro = unlimited.
+  freeRepsHistoryDays      Int?
+  /// Diet plan generations free users get per `freeDietPeriod`
+  /// ("weekly" | "monthly" | "one_time" = lifetime).
+  freeDietGenerations      Int    @default(1)
+  freeDietPeriod           String @default("one_time")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1129,4 +1181,30 @@ model NotificationDelivery {
   @@index([status, ticketId])
   @@index([userId])
   @@map("notification_deliveries")
+}
+
+/// A chat-token top-up the user bought. One row per RevenueCat purchase —
+/// the unique `revenueCatPurchaseId` is what stops a purchase being credited
+/// twice when the app and the webhook both report it.
+model ChatCreditPurchase {
+  id                   String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId               String   @db.ObjectId
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revenueCatPurchaseId String   @unique
+  storeTransactionId   String?
+  productId            String
+  storeIdentifier      String?
+  packageLookupKey     String?
+  tokens               Int
+  revenueUsd           Float?
+  store                String?
+  environment          String
+  purchasedAt          DateTime
+  /// Set when the store refunded it; its tokens were taken back.
+  refundedAt           DateTime?
+  createdAt            DateTime @default(now())
+
+  @@index([userId, purchasedAt])
+  @@index([purchasedAt])
+  @@map("chat_credit_purchases")
 }

@@ -106,6 +106,11 @@ export const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
+
+  // RevenueCat REST API v2 — required for chat-credit top-ups. Secret key
+  // (V2) needs read access to offerings, packages, products and purchases.
+  REVENUECAT_SECRET_KEY: z.string().optional(),
+  REVENUECAT_PROJECT_ID: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

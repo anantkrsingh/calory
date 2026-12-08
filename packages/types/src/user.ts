@@ -33,9 +33,23 @@ export interface User extends Entity {
   preferences: UserPreferences;
   totalCredits?: number;
   remainingCredits?: number;
-  planId?: Id;
+  /** Purchased chat tokens, spent once `remainingCredits` reaches 0. */
+  tokenBalance?: number;
+  /** RevenueCat package id of the premium subscription. */
+  premiumPackageId?: string;
   planName?: string;
   planExpiresAt?: IsoDate;
+  /** Premium allowance for the current cap period. */
+  premiumTokens?: number;
+  premiumTokensExpireAt?: IsoDateTime;
+  dietGenerationsLeft?: number;
+  /** When the premium allowance next refills. */
+  premiumPeriodEndsAt?: IsoDateTime;
+  /** RevenueCat store id (`app_store`, `play_store`, …). */
+  premiumStore?: string;
+  /** Store page where the user manages or cancels the subscription. */
+  premiumManagementUrl?: string;
+  premiumWillRenew?: boolean;
   /** Scheduled account deletion, included in the admin user list. */
   scheduledDeletionAt?: IsoDateTime;
   scheduledDeletionDaysRemaining?: number;
