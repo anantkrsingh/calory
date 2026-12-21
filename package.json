@@ -2,7 +2,7 @@
   "name": "fitness-tracker",
   "version": "1.0.0",
   "private": true,
-  "description": "Fitness tracker monorepo — NestJS API + Expo mobile app with shared packages",
+  "description": "Fitness tracker monorepo — NestJS API + Expo mobile app with shared package",
   "license": "ISC",
   "type": "module",
   "engines": {
