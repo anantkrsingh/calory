@@ -1,8 +1,16 @@
 "use client";
+import { Badge } from "@/components/ui/badge";
+
+
+import { Button } from "@/components/ui/button";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+
 
 import type { NotificationCampaign, Paginated } from "@fitness/types";
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { Eye, XCircle } from "lucide-react";
+import { TableAction } from "@/components/table-action";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -89,15 +97,15 @@ export function NotificationsPageClient({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <h1>Notifications</h1>
-          <span className="admin-count">{meta.total}<span className="sr-only"> sent or scheduled notifications</span></span>
+          <Badge variant="outline" className="admin-count">{meta.total}<span className="sr-only"> sent or scheduled notifications</span></Badge>
         </div>
-        <button
+        <Button variant="ghost"
           onClick={() => setModalOpen(true)}
           className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800"
         >
           <Plus size={16} />
           New notification
-        </button>
+        </Button>
       </div>
 
       <div className="mb-4 flex flex-wrap gap-1.5">
@@ -117,25 +125,25 @@ export function NotificationsPageClient({
       </div>
 
       <div className="admin-table">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
-            <tr>
-              <th className="px-4 py-3">Title</th>
-              <th className="px-4 py-3">Target</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Delivered</th>
-              <th className="px-4 py-3">Failed</th>
-              <th className="px-4 py-3">When</th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-left text-sm">
+          <TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
+            <TableRow>
+              <TableHead className="px-4 py-3">Title</TableHead>
+              <TableHead className="px-4 py-3">Target</TableHead>
+              <TableHead className="px-4 py-3">Status</TableHead>
+              <TableHead className="px-4 py-3">Delivered</TableHead>
+              <TableHead className="px-4 py-3">Failed</TableHead>
+              <TableHead className="px-4 py-3">When</TableHead>
+              <TableHead className="px-4 py-3 text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {campaigns.map((campaign) => (
-              <tr
+              <TableRow
                 key={campaign.id}
                 className="border-b border-neutral-100 transition hover:bg-neutral-50/60"
               >
-                <td className="px-4 py-3">
+                <TableCell className="px-4 py-3">
                   <Link
                     href={`/notifications/${campaign.id}`}
                     className="font-medium text-neutral-900 hover:underline"
@@ -145,53 +153,42 @@ export function NotificationsPageClient({
                   <p className="mt-0.5 max-w-xs truncate text-xs text-neutral-500">
                     {campaign.body}
                   </p>
-                </td>
-                <td className="px-4 py-3 text-neutral-600">{targetLabel(campaign)}</td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-neutral-600">{targetLabel(campaign)}</TableCell>
+                <TableCell className="px-4 py-3">
                   <CampaignStatusBadge status={campaign.status} />
-                </td>
-                <td className="px-4 py-3 text-neutral-600">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-neutral-600">
                   {campaign.counts.delivered} / {campaign.recipientCount}
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell className="px-4 py-3">
                   {campaign.counts.failed > 0 ? (
                     <span className="font-medium text-red-600">{campaign.counts.failed}</span>
                   ) : (
                     <span className="text-neutral-400">0</span>
                   )}
-                </td>
-                <td className="px-4 py-3 text-xs text-neutral-500">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-xs text-neutral-500">
                   {formatDateTime(campaign.sentAt ?? campaign.scheduledAt)}
-                </td>
-                <td className="px-4 py-3 text-right">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-right">
                   {campaign.status === "scheduled" ? (
-                    <button
-                      onClick={() => handleCancel(campaign.id)}
-                      disabled={isPending && cancelingId === campaign.id}
-                      className="cursor-pointer rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 shadow-sm transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {isPending && cancelingId === campaign.id ? "Canceling…" : "Cancel"}
-                    </button>
+                    <TableAction label="Cancel" destructive disabled={isPending && cancelingId === campaign.id} onClick={() => handleCancel(campaign.id)}><XCircle aria-hidden="true" /></TableAction>
                   ) : (
-                    <Link
-                      href={`/notifications/${campaign.id}`}
-                      className="text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:underline"
-                    >
-                      View
-                    </Link>
+                    <TableAction label="View" href={`/notifications/${campaign.id}`}><Eye aria-hidden="true" /></TableAction>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {campaigns.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-neutral-500">
+              <TableRow>
+                <TableCell colSpan={7} className="px-4 py-8 text-center text-neutral-500">
                   No notifications yet.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : null}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {meta.totalPages > 1 ? (

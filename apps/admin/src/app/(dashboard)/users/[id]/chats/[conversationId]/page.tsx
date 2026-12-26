@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import type { ChatConversationDetail, ChatMessage, Paginated } from "@fitness/types";
 import { ChatMessageRole } from "@fitness/types";
 import type { Metadata } from "next";
@@ -86,13 +87,13 @@ export default async function ConversationDetailPage({
               }`}
             >
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span
+                <Badge variant="outline"
                   className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     isUser ? "bg-neutral-200 text-neutral-700" : "bg-indigo-100 text-indigo-700"
                   }`}
                 >
                   {ROLE_LABEL[message.role]}
-                </span>
+                </Badge>
                 <div className="flex items-center gap-3 text-xs text-neutral-400">
                   {message.totalTokens ? <span>{message.totalTokens} tokens</span> : null}
                   <span suppressHydrationWarning>{formatDateTime(message.createdAt)}</span>

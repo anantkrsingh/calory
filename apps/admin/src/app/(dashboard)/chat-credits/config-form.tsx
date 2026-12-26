@@ -1,5 +1,10 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+
+
 import type { ChatCreditsConfig, RevenueCatOffering } from "@fitness/types";
 import { useState, useTransition } from "react";
 
@@ -94,28 +99,28 @@ function ChatCreditsConfigEditor({
 
       {offering ? (
         <div className="admin-table">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
-              <tr>
-                <th className="px-4 py-3">Package</th>
-                <th className="px-4 py-3">Store products</th>
-                <th className="px-4 py-3 w-40">Credits</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full text-left text-sm">
+            <TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
+              <TableRow>
+                <TableHead className="px-4 py-3">Package</TableHead>
+                <TableHead className="px-4 py-3">Store products</TableHead>
+                <TableHead className="px-4 py-3 w-40">Credits</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {offering.packages.map((pkg) => (
-                <tr key={pkg.id} className="border-b border-neutral-100 last:border-0">
-                  <td className="px-4 py-3">
+                <TableRow key={pkg.id} className="border-b border-neutral-100 last:border-0">
+                  <TableCell className="px-4 py-3">
                     <div className="font-medium text-neutral-900">{pkg.displayName || pkg.lookupKey}</div>
                     <div className="text-xs text-neutral-500">{pkg.lookupKey}</div>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-neutral-600">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-xs text-neutral-600">
                     {pkg.products.length
                       ? pkg.products.map((p) => p.storeIdentifier).join(", ")
                       : "No products attached"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <input
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    <Input
                       aria-label={`${pkg.displayName || pkg.lookupKey} credits`}
                       type="number"
                       min={1}
@@ -127,32 +132,32 @@ function ChatCreditsConfigEditor({
                       onChange={(e) => setTokens((prev) => ({ ...prev, [pkg.id]: e.target.value }))}
                       className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none focus:border-neutral-900 disabled:bg-neutral-50"
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {offering.packages.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-neutral-500">
+                <TableRow>
+                  <TableCell colSpan={3} className="px-4 py-6 text-center text-neutral-500">
                     This offering has no packages.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       ) : null}
 
       </div>
       <div className="admin-dialog-actions">
-        <button type="button" className="admin-secondary-button" onClick={onCancel} disabled={saving}>Cancel</button>
-        <button
+        <Button variant="outline" type="button" size="lg" onClick={onCancel} disabled={saving}>Cancel</Button>
+        <Button variant="default"
           type="button"
           onClick={save}
           disabled={saving || Boolean(offeringsError)}
-          className="admin-primary-button"
+          size="lg"
         >
           {saving ? "Saving…" : "Save token packs"}
-        </button>
+        </Button>
         {message ? (
           <span role="alert" className={`text-sm ${message.ok ? "text-green-700" : "text-red-700"}`}>
             {message.text}
@@ -171,9 +176,9 @@ export function ChatCreditsConfigForm({ config, offerings, offeringsError }: { c
       {offeringsError && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Could not load RevenueCat offerings. Saved token packs are shown; editing is unavailable. {offeringsError}</p>}
       {config.offeringId && !offering && !offeringsError && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">The saved offering is not in the current RevenueCat catalogue.</p>}
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2"><SummaryMetric label="RevenueCat offering" value={offering?.displayName || config.offeringLookupKey || config.offeringId || "Not configured"} /><SummaryMetric label="Configured token packs" value={config.packs.length} /></dl>
-      {config.packs.length ? <div className="admin-table"><table className="w-full text-left text-sm"><thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold text-neutral-600"><tr>{["Package", "Store products", "Token credits"].map((label) => <th scope="col" key={label} className="px-4 py-3">{label}</th>)}</tr></thead><tbody>
-        {config.packs.map((pack) => <tr key={pack.packageId} className="border-b border-neutral-100 last:border-0"><td className="px-4 py-4"><p className="font-semibold text-neutral-900">{pack.displayName || pack.packageLookupKey}</p><p className="text-xs text-neutral-500">{pack.packageLookupKey}</p></td><td className="px-4 py-4 text-neutral-600">{pack.products.map((product) => product.storeIdentifier).join(", ") || "No store products"}</td><td className="px-4 py-4 font-semibold tabular-nums">{pack.tokens.toLocaleString("en-US")}</td></tr>)}
-      </tbody></table></div> : <EmptyPanel>No token packs are configured. Select Edit token packs to get started.</EmptyPanel>}
+      {config.packs.length ? <div className="admin-table"><Table className="w-full text-left text-sm"><TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold text-neutral-600"><TableRow>{["Package", "Store products", "Token credits"].map((label) => <TableHead scope="col" key={label} className="px-4 py-3">{label}</TableHead>)}</TableRow></TableHeader><TableBody>
+        {config.packs.map((pack) => <TableRow key={pack.packageId} className="border-b border-neutral-100 last:border-0"><TableCell className="px-4 py-4"><p className="font-semibold text-neutral-900">{pack.displayName || pack.packageLookupKey}</p><p className="text-xs text-neutral-500">{pack.packageLookupKey}</p></TableCell><TableCell className="px-4 py-4 text-neutral-600">{pack.products.map((product) => product.storeIdentifier).join(", ") || "No store products"}</TableCell><TableCell className="px-4 py-4 font-semibold tabular-nums">{pack.tokens.toLocaleString("en-US")}</TableCell></TableRow>)}
+      </TableBody></Table></div> : <EmptyPanel>No token packs are configured. Select Edit token packs to get started.</EmptyPanel>}
     </div>}
   />;
 }

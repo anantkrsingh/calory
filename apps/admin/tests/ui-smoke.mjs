@@ -71,17 +71,23 @@ try {
   await tab.getByLabel("Password",{exact:true}).fill("mock-password");
   await tab.getByRole("button",{name:"Sign in"}).click();
   await tab.waitForURL("**/users");
-  await tab.getByRole("button",{name:"Edit User"}).click();
+  const userEdit=tab.getByRole("button",{name:"Edit User"});
+  assert.equal((await userEdit.innerText()).trim(),"","table actions must be icon-only");
+  assert.equal(await userEdit.getAttribute("data-variant"),"outline");
+  await userEdit.hover();
+  await tab.getByRole("tooltip").filter({hasText:"Edit User"}).waitFor();
+  await userEdit.click();
   await tab.getByRole("dialog",{name:"Edit user"}).waitFor();
   await tab.keyboard.press("Escape");
-  assert.equal(await tab.getByRole("dialog").count(),0);
+  await tab.getByRole("dialog").waitFor({state:"hidden"});
   async function go(path){await tab.goto(origin+path);await tab.locator("#admin-main").waitFor();}
   async function openEditor(label) {
     const trigger=tab.getByRole("button",{name:label,exact:true});
     await trigger.click();
     const dialog=tab.getByRole("dialog",{name:label,exact:true});
     await dialog.waitFor();
-    assert.equal(await dialog.evaluate(e=>e.matches(":modal")),true,label+" must open a native modal");
+    assert.equal(await dialog.getAttribute("aria-modal"),"true",label+" must open a modal");
+    assert.equal(await dialog.getAttribute("data-slot"),"dialog-content",label+" must use shadcn Dialog");
     assert.equal(await tab.locator("#admin-main input:not(dialog input), #admin-main textarea:not(dialog textarea)").count(),0);
     return {dialog,trigger};
   }
@@ -152,17 +158,17 @@ try {
   const secondary=editor.getByRole("button",{name:"Secondary muscles",exact:true});
   assert.equal(await primary.getAttribute("aria-expanded"),"false");
   assert.equal(await secondary.getAttribute("aria-expanded"),"false");
-  assert.equal(await editor.getByRole("checkbox",{name:"Quads",exact:true}).isVisible(),false);
+  assert.equal(await tab.getByRole("checkbox",{name:"Quads",exact:true}).isVisible(),false);
   await primary.click();
-  const primarySearch=editor.getByRole("searchbox",{name:"Search primary muscles"});
+  const primarySearch=tab.getByRole("searchbox",{name:"Search primary muscles"});
   await primarySearch.fill("quad");
-  const quads=editor.getByRole("checkbox",{name:"Quads",exact:true});
+  const quads=tab.getByRole("checkbox",{name:"Quads",exact:true});
   assert.equal(await quads.isChecked(),true);
-  assert.equal(await editor.getByRole("checkbox",{name:"Glutes",exact:true}).isVisible(),false);
+  assert.equal(await tab.getByRole("checkbox",{name:"Glutes",exact:true}).isVisible(),false);
   await quads.uncheck();
   await primarySearch.fill("glut");
-  await editor.getByRole("checkbox",{name:"Glutes",exact:true}).uncheck();
-  await editor.getByRole("button",{name:"Done",exact:true}).click();
+  await tab.getByRole("checkbox",{name:"Glutes",exact:true}).uncheck();
+  await tab.getByRole("button",{name:"Done",exact:true}).click();
   // Only primary muscles are required. No mutation can happen with an empty selection.
   await editor.getByRole("button",{name:"Save Changes"}).click();
   await editor.getByRole("alert").filter({hasText:"Pick at least one primary muscle"}).waitFor();
@@ -171,17 +177,17 @@ try {
   await primarySearch.fill("quad");
   await quads.check();
   await primarySearch.fill("ham");
-  await editor.getByRole("checkbox",{name:"Hamstrings",exact:true}).check();
+  await tab.getByRole("checkbox",{name:"Hamstrings",exact:true}).check();
   await tab.keyboard.press("Escape");
   assert.equal(await primary.getAttribute("aria-expanded"),"false");
   assert.equal(await editor.isVisible(),true,"Escape closes dropdown, not exercise editor");
   await secondary.click();
-  const secondarySearch=editor.getByRole("searchbox",{name:"Search secondary muscles"});
+  const secondarySearch=tab.getByRole("searchbox",{name:"Search secondary muscles"});
   await secondarySearch.fill("core");
-  assert.equal(await editor.getByRole("checkbox",{name:"Core",exact:true}).isChecked(),true);
+  assert.equal(await tab.getByRole("checkbox",{name:"Core",exact:true}).isChecked(),true);
   await secondarySearch.fill("calves");
-  await editor.getByRole("checkbox",{name:"Calves",exact:true}).check();
-  await editor.getByRole("button",{name:"Done",exact:true}).click();
+  await tab.getByRole("checkbox",{name:"Calves",exact:true}).check();
+  await tab.getByRole("button",{name:"Done",exact:true}).click();
   await editor.getByLabel("Description",{exact:true}).fill("Updated description in isolated test.");
   assert.equal(await editor.getByLabel("Step 1 instruction").isVisible(),false);
   await editor.getByRole("button",{name:"Save Changes"}).click();
@@ -197,9 +203,9 @@ try {
   const createEditor=tab.getByRole("dialog",{name:"Create exercise"});
   await createEditor.waitFor();
   await createEditor.getByRole("button",{name:"Secondary muscles",exact:true}).click();
-  const emptySecondary=createEditor.getByRole("group",{name:"Secondary muscles options"});
+  const emptySecondary=tab.getByRole("group",{name:"Secondary muscles options"});
   assert.equal(await emptySecondary.getByRole("checkbox",{checked:true}).count(),0);
-  await createEditor.getByRole("button",{name:"Done",exact:true}).click();
+  await tab.getByRole("button",{name:"Done",exact:true}).click();
   await createEditor.getByRole("button",{name:"Cancel",exact:true}).click();
   await createEditor.waitFor({state:"hidden"});
   await go("/tickets");
@@ -208,7 +214,11 @@ try {
   const ticketTable=tab.getByRole("table");
   await ticketTable.getByRole("row",{name:/Demo support request/}).waitFor();
   assert.equal(await tab.getByText("Please help with a workout.",{exact:true}).count(),0,"ticket messages belong in the View modal");
-  await ticketTable.getByRole("button",{name:"View",exact:true}).click();
+  const ticketView=ticketTable.getByRole("button",{name:"View",exact:true});
+  assert.equal((await ticketView.innerText()).trim(),"");
+  await ticketView.focus();
+  await tab.getByRole("tooltip").filter({hasText:"View"}).waitFor();
+  await ticketView.click();
   const ticketDetails=tab.getByRole("dialog",{name:"Ticket details"});
   await ticketDetails.getByText("Please help with a workout.",{exact:true}).waitFor();
   await ticketDetails.getByText("Existing review note",{exact:true}).waitFor();
@@ -231,7 +241,7 @@ try {
   await tab.getByRole("button",{name:"New notification"}).click();
   await tab.getByRole("dialog",{name:"New notification"}).waitFor();
   await tab.keyboard.press("Escape");
-  assert.equal(await tab.getByRole("dialog").count(),0);
+  await tab.getByRole("dialog").waitFor({state:"hidden"});
   assert.equal(mutations.length,5);
   await tab.setViewportSize({width:390,height:844});
   for (const route of ["/users","/premium","/chat-credits","/settings","/exercises","/tickets","/notifications"]) {
@@ -244,9 +254,9 @@ try {
   await tab.getByRole("dialog",{name:exercise.name}).getByRole("button",{name:"Edit exercise"}).click();
   const mobileEditor=tab.getByRole("dialog",{name:"Edit exercise"});
   await mobileEditor.getByRole("button",{name:"Primary muscles *",exact:true}).click();
-  await mobileEditor.getByRole("searchbox",{name:"Search primary muscles"}).fill("ham");
-  assert.equal(await mobileEditor.getByRole("checkbox",{name:"Hamstrings",exact:true}).isChecked(),true);
-  await mobileEditor.getByRole("button",{name:"Done",exact:true}).click();
+  await tab.getByRole("searchbox",{name:"Search primary muscles"}).fill("ham");
+  assert.equal(await tab.getByRole("checkbox",{name:"Hamstrings",exact:true}).isChecked(),true);
+  await tab.getByRole("button",{name:"Done",exact:true}).click();
   await mobileEditor.getByRole("button",{name:"Cancel",exact:true}).click();
   await mobileEditor.waitFor({state:"hidden"});
   for (const [route,label] of [["/premium","Edit benefits"],["/chat-credits","Edit token packs"],["/settings","Edit settings"],["/tickets","Edit review"]]) {
@@ -270,7 +280,7 @@ try {
     await tab.setViewportSize({width:390,height:844});await go("/settings");await tab.screenshot({caret:"initial",path:out+"/settings-mobile.png"});
   }
   assert.deepEqual(errors,[],"browser runtime errors");
-  console.log("PASS: read-only defaults, edit/cancel/save, exact exercise preservation, dialogs, and mobile layouts across seven routes (mock API).");
+  console.log("PASS: shadcn controls, icon-only tooltips, read-only defaults, edit/cancel/save, exact exercise preservation, dialogs and mobile layouts across seven routes (mock API).");
 } finally {
   await browser?.close();
   app.kill("SIGTERM");server.close();

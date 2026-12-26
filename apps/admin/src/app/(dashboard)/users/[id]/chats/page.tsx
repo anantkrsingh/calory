@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import type { ChatConversation, Paginated, User } from "@fitness/types";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -64,47 +65,47 @@ export default async function UserChatsPage({
       </div>
 
       <div className="admin-table">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
-            <tr>
-              <th className="px-4 py-3">Title</th>
-              <th className="px-4 py-3">Messages</th>
-              <th className="px-4 py-3">Last message</th>
-              <th className="px-4 py-3">Started</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-left text-sm">
+          <TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
+            <TableRow>
+              <TableHead className="px-4 py-3">Title</TableHead>
+              <TableHead className="px-4 py-3">Messages</TableHead>
+              <TableHead className="px-4 py-3">Last message</TableHead>
+              <TableHead className="px-4 py-3">Started</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {conversations.map((conversation) => (
-              <tr
+              <TableRow
                 key={conversation.id}
                 className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50/60 transition"
               >
-                <td className="px-4 py-3">
+                <TableCell className="px-4 py-3">
                   <Link
                     href={`/users/${id}/chats/${conversation.id}`}
                     className="font-medium text-neutral-900 hover:underline"
                   >
                     {conversation.title ?? "Untitled conversation"}
                   </Link>
-                </td>
-                <td className="px-4 py-3 text-neutral-600">{conversation.messageCount}</td>
-                <td className="px-4 py-3 text-xs text-neutral-500" suppressHydrationWarning>
+                </TableCell>
+                <TableCell className="px-4 py-3 text-neutral-600">{conversation.messageCount}</TableCell>
+                <TableCell className="px-4 py-3 text-xs text-neutral-500" suppressHydrationWarning>
                   {formatDateTime(conversation.lastMessageAt)}
-                </td>
-                <td className="px-4 py-3 text-xs text-neutral-500" suppressHydrationWarning>
+                </TableCell>
+                <TableCell className="px-4 py-3 text-xs text-neutral-500" suppressHydrationWarning>
                   {formatDateTime(conversation.createdAt)}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {conversations.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-neutral-500">
+              <TableRow>
+                <TableCell colSpan={4} className="px-4 py-8 text-center text-neutral-500">
                   No conversations yet.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : null}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {meta.totalPages > 1 ? (

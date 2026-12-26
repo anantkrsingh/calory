@@ -1,5 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+
+
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -107,8 +113,8 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
     <AdminDialog title="New notification" onClose={handleClose} busy={isPending}>
         <form onSubmit={handleSubmit} className="space-y-5 px-4 py-5 sm:px-6">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-neutral-600">Title</label>
-            <input
+            <Label className="mb-1.5 block text-xs font-medium text-neutral-600">Title</Label>
+            <Input
               aria-label="Notification title" type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -122,8 +128,8 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-neutral-600">Body</label>
-            <textarea
+            <Label className="mb-1.5 block text-xs font-medium text-neutral-600">Body</Label>
+            <Textarea
               aria-label="Notification body" value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={BODY_MAX}
@@ -137,9 +143,9 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-neutral-600">Send to</label>
+            <Label className="mb-1.5 block text-xs font-medium text-neutral-600">Send to</Label>
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setTargetMode("all")}
                 className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
@@ -149,8 +155,8 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
                 }`}
               >
                 All users
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setTargetMode("users")}
                 className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
@@ -160,7 +166,7 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
                 }`}
               >
                 Specific users
-              </button>
+              </Button>
             </div>
 
             {targetMode === "users" ? (
@@ -171,31 +177,31 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-neutral-600">Platform</label>
+            <Label className="mb-1.5 block text-xs font-medium text-neutral-600">Platform</Label>
             <div className="flex gap-4">
               {PLATFORM_OPTIONS.map((option) => (
-                <label
+                <Label
                   key={option.value}
                   className="flex cursor-pointer items-center gap-1.5 text-sm text-neutral-700"
                 >
-                  <input
+                  <Input
                     type="radio"
                     name="platform"
                     value={option.value}
                     checked={platformMode === option.value}
                     onChange={() => setPlatformMode(option.value)}
-                    className="cursor-pointer accent-neutral-900"
+                    className="size-4 shrink-0 cursor-pointer accent-primary shadow-none"
                   />
                   {option.label}
-                </label>
+                </Label>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-neutral-600">When</label>
+            <Label className="mb-1.5 block text-xs font-medium text-neutral-600">When</Label>
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setScheduleMode("now")}
                 className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
@@ -205,8 +211,8 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
                 }`}
               >
                 Send now
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setScheduleMode("later")}
                 className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
@@ -216,11 +222,11 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
                 }`}
               >
                 Schedule for later
-              </button>
+              </Button>
             </div>
 
             {scheduleMode === "later" ? (
-              <input
+              <Input
                 aria-label="Scheduled date and time" type="datetime-local"
                 value={scheduledAt}
                 min={minScheduledAt}
@@ -237,14 +243,14 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
           ) : null}
 
           <div className="flex justify-end gap-2 border-t border-neutral-100 pt-4">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={handleClose} disabled={isPending}
               className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-50"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="submit"
               disabled={!canSubmit || isPending}
               className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
@@ -254,7 +260,7 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
                 : scheduleMode === "later"
                 ? "Schedule"
                 : "Send now"}
-            </button>
+            </Button>
           </div>
         </form>
     </AdminDialog>

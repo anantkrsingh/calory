@@ -1,4 +1,14 @@
 "use client";
+import { Badge } from "@/components/ui/badge";
+
+import { Card } from "@/components/ui/card";
+
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+
 
 import {
   LLM_MODEL_CATALOG,
@@ -167,7 +177,7 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
           <p className="mb-3 text-sm text-neutral-500">
             How many AI-generated chat responses a user gets before hitting the paywall.
           </p>
-          <input
+          <Input
             type="number"
             aria-label="Free AI chats per user"
             name="freeChatsLimit"
@@ -186,17 +196,17 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
                 built-in fallback and the LLM_PROVIDER/LLM_MODEL env vars.
               </p>
             </div>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={openModal}
               className="cursor-pointer inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
             >
               <Settings2 size={16} />
               Configure
-            </button>
+            </Button>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+          <Card className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
             {prompts.map((entry) => {
               const isCustomPrompt = entry.prompt.trim().length > 0;
               return (
@@ -214,24 +224,24 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
                   </div>
                   <div className="flex items-center gap-2">
                     {entry.provider ? (
-                      <span className="inline-flex min-w-0 max-w-full break-all items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700">
+                      <Badge variant="outline" className="inline-flex min-w-0 max-w-full break-all items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700">
                         <img
                           src={LLM_PROVIDER_ICONS[entry.provider]}
                           alt=""
                           className="h-3.5 w-3.5"
                         />
                         {entry.model ?? "default model"}
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500">
+                      <Badge variant="outline" className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500">
                         Server default
-                      </span>
+                      </Badge>
                     )}
                   </div>
                 </div>
               );
             })}
-          </div>
+          </Card>
         </section>
         </div>
 
@@ -240,21 +250,21 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
           <div className="mt-4"><CalorieConfigFields initial={initial.calorieConfig} /></div>
         </details>
 
-        <input type="hidden" name="aiPrompts" value={JSON.stringify(prompts)} />
+        <Input type="hidden" name="aiPrompts" value={JSON.stringify(prompts)} />
 
         {state.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
         {state.success ? <p className="text-sm text-green-600">Settings saved.</p> : null}
 
         </div>
         <div className="admin-dialog-actions">
-        <button type="button" disabled={isPending} onClick={onCancel} className="admin-secondary-button">Cancel</button>
-        <button
+        <Button variant="outline" type="button" disabled={isPending} onClick={onCancel} size="lg">Cancel</Button>
+        <Button variant="default"
           type="submit"
           disabled={isPending}
-          className="admin-primary-button"
+          size="lg"
         >
           {isPending ? "Saving…" : "Save changes"}
-        </button>
+        </Button>
         </div>
       </form>
 
@@ -262,7 +272,7 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
         <AdminDialog title="Configure AI feature" onClose={closeModal}>
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-neutral-700">Category</label>
+                <Label className="text-xs font-medium text-neutral-700">Category</Label>
                 <CustomDropdown ariaLabel="AI feature category"
                   options={CATEGORY_OPTIONS}
                   value={selectedCategory}
@@ -272,7 +282,7 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium text-neutral-700">Model provider</label>
+                  <Label className="text-xs font-medium text-neutral-700">Model provider</Label>
                   <CustomDropdown ariaLabel="Model provider"
                     options={PROVIDER_OPTIONS}
                     value={selectedDraft.provider ?? SERVER_DEFAULT}
@@ -282,13 +292,13 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium text-neutral-700">Model</label>
+                  <Label className="text-xs font-medium text-neutral-700">Model</Label>
                   {!selectedDraft.provider ? (
                     <div className="flex h-[42px] items-center rounded-xl border border-dashed border-neutral-200 px-3.5 text-xs text-neutral-400">
                       Pick a provider first
                     </div>
                   ) : customModelEntry ? (
-                    <input
+                    <Input
                       type="text"
                       aria-label="Custom model ID"
                       value={selectedDraft.model ?? ""}
@@ -308,8 +318,8 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-neutral-700">Prompt</label>
-                <textarea
+                <Label className="text-xs font-medium text-neutral-700">Prompt</Label>
+                <Textarea
                   aria-label="Prompt"
                   value={selectedDraft.prompt}
                   onChange={(event) => updateSelectedPrompt(event.target.value)}
@@ -320,20 +330,20 @@ function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsIniti
             </div>
 
             <div className="flex items-center justify-end gap-2 border-t border-neutral-100 px-6 py-4">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={closeModal}
                 className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 type="button"
                 onClick={applyModal}
                 className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
               >
                 Apply
-              </button>
+              </Button>
             </div>
         </AdminDialog>
       ) : null}
@@ -350,7 +360,7 @@ function CalorieSummary({ config }: { config?: CalorieConfig }) {
     { title: "Other constants", defaults: { kcalPerStepPerKg: DEFAULT_KCAL_PER_STEP_PER_KG, secondsPerSet: DEFAULT_SECONDS_PER_SET, defaultRestSeconds: DEFAULT_REST_SECONDS, restMetFraction: DEFAULT_REST_MET_FRACTION, minIntakeMale: DEFAULT_MIN_INTAKE.male, minIntakeFemale: DEFAULT_MIN_INTAKE.female }, overrides: config ? { kcalPerStepPerKg: config.kcalPerStepPerKg, secondsPerSet: config.secondsPerSet, defaultRestSeconds: config.defaultRestSeconds, restMetFraction: config.restMetFraction, minIntakeMale: config.minIntakeMale, minIntakeFemale: config.minIntakeFemale } : undefined },
   ];
   return <section className="space-y-3"><div><h3 className="font-semibold text-neutral-900">Calorie calculation</h3></div>
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{groups.map((group) => <div key={group.title} className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"><h4 className="text-sm font-semibold">{group.title}</h4><dl className="mt-3 divide-y divide-neutral-100">{Object.entries(group.defaults).map(([key, fallback]) => { const override = (group.overrides as Record<string, number | undefined> | undefined)?.[key]; return <div key={key} className="flex items-center justify-between gap-3 py-2 text-sm"><dt className="min-w-0 break-words text-neutral-600">{humanize(key)}</dt><dd className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-right font-medium tabular-nums">{override ?? fallback}<span className={override === undefined ? "shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-normal text-neutral-600" : "shrink-0 rounded bg-orange-50 px-1.5 py-0.5 text-xs font-normal text-orange-800"}>{override === undefined ? "Default" : "Custom"}</span></dd></div>; })}</dl></div>)}</div>
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{groups.map((group) => <Card key={group.title} className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"><h4 className="text-sm font-semibold">{group.title}</h4><dl className="mt-3 divide-y divide-neutral-100">{Object.entries(group.defaults).map(([key, fallback]) => { const override = (group.overrides as Record<string, number | undefined> | undefined)?.[key]; return <div key={key} className="flex items-center justify-between gap-3 py-2 text-sm"><dt className="min-w-0 break-words text-neutral-600">{humanize(key)}</dt><dd className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-right font-medium tabular-nums">{override ?? fallback}<span className={override === undefined ? "shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-normal text-neutral-600" : "shrink-0 rounded bg-orange-50 px-1.5 py-0.5 text-xs font-normal text-orange-800"}>{override === undefined ? "Default" : "Custom"}</span></dd></div>; })}</dl></Card>)}</div>
   </section>;
 }
 
@@ -360,7 +370,7 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
     renderEditor={(actions) => <SettingsEditor initial={initial} {...actions} />}
     summary={<div className="space-y-6">
       <dl className="grid gap-3 sm:grid-cols-2"><SummaryMetric label="Free AI chats per user" value={initial.freeChatsLimit} /><SummaryMetric label="AI features with custom prompts" value={`${prompts.filter((entry) => entry.prompt.trim()).length} / ${prompts.length}`} /></dl>
-      <section><div className="mb-3"><h3 className="font-semibold text-neutral-900">AI prompts &amp; models</h3></div><div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">{prompts.map((entry) => <div key={entry.promptCategory} className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3 last:border-0"><div className="min-w-0"><p className="text-sm font-semibold text-neutral-900">{PROMPT_CATEGORY_LABELS[entry.promptCategory]}</p><p className="text-xs text-neutral-500">{entry.prompt.trim() ? "Custom prompt configured" : "Built-in fallback"}</p></div><span className="max-w-full break-words rounded-lg bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700">{entry.provider ? `${LLM_PROVIDER_LABELS[entry.provider]} · ${entry.model || "Default model"}` : "Server default"}</span></div>)}</div></section>
+      <section><div className="mb-3"><h3 className="font-semibold text-neutral-900">AI prompts &amp; models</h3></div><Card className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">{prompts.map((entry) => <div key={entry.promptCategory} className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3 last:border-0"><div className="min-w-0"><p className="text-sm font-semibold text-neutral-900">{PROMPT_CATEGORY_LABELS[entry.promptCategory]}</p><p className="text-xs text-neutral-500">{entry.prompt.trim() ? "Custom prompt configured" : "Built-in fallback"}</p></div><span className="max-w-full break-words rounded-lg bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700">{entry.provider ? `${LLM_PROVIDER_LABELS[entry.provider]} · ${entry.model || "Default model"}` : "Server default"}</span></div>)}</Card></section>
       <CalorieSummary config={initial.calorieConfig} />
     </div>}
   />;

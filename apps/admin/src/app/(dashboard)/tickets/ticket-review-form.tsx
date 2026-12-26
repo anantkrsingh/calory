@@ -1,5 +1,12 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+
+
 import type { SupportTicket, TicketStatus } from "@fitness/types";
 import { useActionState } from "react";
 
@@ -21,29 +28,29 @@ export function TicketEditor({ ticket, onCancel, onSaved }: { ticket: SupportTic
     <AdminDialog title="Edit review" subtitle={ticket.subject} busy={pending} onClose={onCancel}>
     <form action={action}>
       <div className="grid gap-4 px-5 py-5 sm:px-6">
-      <input type="hidden" name="id" value={ticket.id} />
+      <Input type="hidden" name="id" value={ticket.id} />
       <div className="grid gap-1">
-        <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <Label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
           Status
-        </label>
-        <select
+        </Label>
+        <NativeSelect
           aria-label="Ticket status"
           name="status"
           defaultValue={ticket.status}
           className="h-10 rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-900 outline-none focus:border-neutral-900"
         >
           {STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
+            <NativeSelectOption key={option.value} value={option.value}>
               {option.label}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="grid gap-1">
-        <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <Label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
           Admin note
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           aria-label="Admin note"
           name="adminNote"
           defaultValue={ticket.adminNote ?? ""}
@@ -58,14 +65,14 @@ export function TicketEditor({ ticket, onCancel, onSaved }: { ticket: SupportTic
       ) : null}
       </div>
       <div className="admin-dialog-actions">
-      <button type="button" className="admin-secondary-button" onClick={onCancel} disabled={pending}>Cancel</button>
-      <button
+      <Button variant="outline" type="button" size="lg" onClick={onCancel} disabled={pending}>Cancel</Button>
+      <Button variant="default"
         type="submit"
         disabled={pending}
-        className="admin-primary-button"
+        size="lg"
       >
         {pending ? "Saving…" : "Save review"}
-      </button>
+      </Button>
       </div>
     </form>
     </AdminDialog>
