@@ -9,6 +9,7 @@ import type {
 import { useState, useTransition } from "react";
 
 import { ConfigurationWorkspace, EmptyPanel, SummaryMetric } from "@/components/configuration-workspace";
+import { AdminDialog } from "@/components/admin-dialog";
 import { CustomDropdown } from "@/components/custom-dropdown";
 
 import { savePremiumConfigAction } from "./actions";
@@ -155,7 +156,8 @@ function PremiumConfigEditor({
   };
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm space-y-5 sm:p-6">
+    <AdminDialog title="Edit benefits" onClose={onCancel} busy={saving} extraWide>
+      <div className="space-y-5 px-5 py-5 sm:px-6">
       <div>
         <h2 className="text-base font-semibold text-neutral-900">Subscription offering</h2>
         <p className="text-sm text-neutral-500">
@@ -178,7 +180,7 @@ function PremiumConfigEditor({
       </div>
 
       {offering ? (
-        <div className="admin-table">
+        <div className="admin-table benefits-editor-table">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
               <tr>
@@ -279,7 +281,7 @@ function PremiumConfigEditor({
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-neutral-900">Per</label>
-          <CustomDropdown ariaLabel="Free diet period" options={FREE_PERIODS} value={freeDietPeriod}
+          <CustomDropdown ariaLabel="Free diet period" dropUp options={FREE_PERIODS} value={freeDietPeriod}
             onChange={(period) => setFreeDietPeriod(period as PremiumPeriod)} />
         </div>
       <div>
@@ -292,13 +294,14 @@ function PremiumConfigEditor({
       </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-4">
+      </div>
+      <div className="admin-dialog-actions">
         <button type="button" className="admin-secondary-button" onClick={onCancel} disabled={saving}>Cancel</button>
         <button
           type="button"
           onClick={save}
           disabled={saving || Boolean(offeringsError)}
-          className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="admin-primary-button"
         >
           {saving ? "Saving…" : "Save benefits"}
         </button>
@@ -308,7 +311,7 @@ function PremiumConfigEditor({
           </span>
         ) : null}
       </div>
-    </section>
+    </AdminDialog>
   );
 }
 
@@ -318,7 +321,6 @@ export function PremiumConfigForm({ config, offerings, offeringsError }: { confi
   const offering = offerings.find((item) => item.id === config.offeringId);
   return <ConfigurationWorkspace
     title="Subscription benefits"
-    description="Saved RevenueCat configuration and the benefits that each package grants."
     editLabel="Edit benefits"
     unavailable={Boolean(offeringsError)}
     renderEditor={(actions) => <PremiumConfigEditor config={config} offerings={offerings} offeringsError={offeringsError} {...actions} />}

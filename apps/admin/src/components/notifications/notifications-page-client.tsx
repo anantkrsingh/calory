@@ -87,9 +87,9 @@ export function NotificationsPageClient({
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-neutral-900">Notifications</h1>
-          <p className="text-sm text-neutral-500">{meta.total} sent or scheduled</p>
+        <div className="flex items-center gap-3">
+          <h1>Notifications</h1>
+          <span className="admin-count">{meta.total}<span className="sr-only"> sent or scheduled notifications</span></span>
         </div>
         <button
           onClick={() => setModalOpen(true)}

@@ -39,13 +39,8 @@ export default async function ChatCreditsPage({
   const { items, meta } = purchases;
 
   return (
-    <div className="admin-page space-y-8">
-      <div>
-        <h1 className="text-xl font-semibold text-neutral-900">Chat tokens</h1>
-        <p className="text-sm text-neutral-500">
-          Token packs users can buy in chat once their free/plan message credits run out. Each reply then deducts the tokens it used.
-        </p>
-      </div>
+    <div className="admin-page space-y-6">
+      <h1>Chat tokens</h1>
 
       <ChatCreditsConfigForm
         config={config}

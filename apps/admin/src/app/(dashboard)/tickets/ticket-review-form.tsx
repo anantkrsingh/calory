@@ -4,6 +4,8 @@ import type { SupportTicket, TicketStatus } from "@fitness/types";
 import { useActionState, useState } from "react";
 import { Pencil } from "lucide-react";
 
+import { AdminDialog } from "@/components/admin-dialog";
+
 import { updateTicketAction } from "./actions";
 
 const STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
@@ -17,7 +19,8 @@ export function TicketReviewForm({ ticket }: { ticket: SupportTicket }) {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   return <section className="mt-4 border-t border-neutral-200 pt-4">
-    {!editing ? <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h3 className="text-sm font-semibold text-neutral-900">Admin review</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-600">{ticket.adminNote || "No admin note yet."}</p>{saved && <p role="status" className="mt-2 text-sm text-emerald-700">Review saved.</p>}</div><button type="button" className="admin-secondary-button" onClick={() => { setSaved(false); setEditing(true); }}><Pencil aria-hidden="true" size={15} />Edit review</button></div> : <TicketEditor ticket={ticket} onCancel={() => setEditing(false)} onSaved={() => { setSaved(true); setEditing(false); }} />}
+    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h3 className="text-sm font-semibold text-neutral-900">Admin review</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-600">{ticket.adminNote || "No admin note yet."}</p>{saved && <p role="status" className="mt-2 text-sm text-emerald-700">Review saved.</p>}</div><button type="button" className="admin-secondary-button" onClick={() => { setSaved(false); setEditing(true); }}><Pencil aria-hidden="true" size={15} />Edit review</button></div>
+    {editing && <TicketEditor ticket={ticket} onCancel={() => setEditing(false)} onSaved={() => { setSaved(true); setEditing(false); }} />}
   </section>;
 }
 
@@ -25,7 +28,9 @@ function TicketEditor({ ticket, onCancel, onSaved }: { ticket: SupportTicket; on
   const [state, action, pending] = useActionState(async (previous: { error?: string; success?: boolean }, data: FormData) => { const result = await updateTicketAction(previous, data); if (result.success) onSaved(); return result; }, {});
 
   return (
-    <form action={action} className="mt-4 grid gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+    <AdminDialog title="Edit review" subtitle={ticket.subject} busy={pending} onClose={onCancel}>
+    <form action={action}>
+      <div className="grid gap-4 px-5 py-5 sm:px-6">
       <input type="hidden" name="id" value={ticket.id} />
       <div className="grid gap-1">
         <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
@@ -61,16 +66,18 @@ function TicketEditor({ ticket, onCancel, onSaved }: { ticket: SupportTicket; on
       {state.success ? (
         <p className="text-sm text-emerald-700">Ticket updated.</p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      </div>
+      <div className="admin-dialog-actions">
       <button type="button" className="admin-secondary-button" onClick={onCancel} disabled={pending}>Cancel</button>
       <button
         type="submit"
         disabled={pending}
-        className="h-10 rounded-md bg-neutral-900 px-4 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="admin-primary-button"
       >
-        {pending ? "Saving..." : "Save review"}
+        {pending ? "Saving…" : "Save review"}
       </button>
       </div>
     </form>
+    </AdminDialog>
   );
 }

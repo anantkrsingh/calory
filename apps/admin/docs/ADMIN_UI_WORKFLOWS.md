@@ -1,6 +1,6 @@
 # Admin UI workflows
 
-The default view is read-only. Premium benefits, token packs, settings and support reviews become editable only after an explicit Edit action. Cancel discards the draft; Save uses the existing protected server action and returns to the refreshed overview. The exercise catalogue now has a separate read-only View action, while create/edit groups basics, logging, media, and how-to steps. The changes do not alter the backend contracts or existing exercise content.
+The default view is read-only. Page headers contain just the title, meaningful count badges, and relevant actions; generic explanatory subtitles are omitted. Premium benefits, token packs, settings and support reviews open in accessible modal dialogs only after an explicit Edit action, with the saved summary still visible behind the modal. Escape, Close, and Cancel discard the unsaved draft; while saving, dismissal is disabled. Cancel discards the draft; Save uses the existing protected server action and returns to the refreshed overview. The exercise catalogue now has a separate read-only View action, while create/edit groups basics, logging, media, and how-to steps. The changes do not alter the backend contracts or existing exercise content.
 
 The admin-specific Vercel Web Design Guidelines and React Best Practices are vendored under `apps/admin/.agents/skills/`, pinned in their README. No runtime dependency was added.
 

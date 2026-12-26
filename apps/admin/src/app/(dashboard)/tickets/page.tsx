@@ -64,16 +64,9 @@ export default async function TicketsPage({
   return (
     <div className="admin-page">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
-            Support tickets
-          </h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            Review user-submitted help requests and update their status.
-          </p>
-        </div>
-        <div className="text-sm text-neutral-500">
-          {meta.total} total
+        <div className="flex items-center gap-3">
+          <h1>Support tickets</h1>
+          <span className="admin-count">{meta.total}<span className="sr-only"> total tickets</span></span>
         </div>
       </div>
 

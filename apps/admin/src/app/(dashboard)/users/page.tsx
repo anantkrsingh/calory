@@ -31,9 +31,9 @@ export default async function UsersPage({
   return (
     <div className="admin-page">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-neutral-900">Users</h1>
-          <p className="text-sm text-neutral-500">{meta.total} total accounts</p>
+        <div className="flex items-center gap-3">
+          <h1>Users</h1>
+          <span className="admin-count">{meta.total}<span className="sr-only"> total accounts</span></span>
         </div>
         <form method="get" className="flex min-w-0 flex-wrap gap-2">
           <input

@@ -4,6 +4,7 @@ import type { ChatCreditsConfig, RevenueCatOffering } from "@fitness/types";
 import { useState, useTransition } from "react";
 
 import { ConfigurationWorkspace, EmptyPanel, SummaryMetric } from "@/components/configuration-workspace";
+import { AdminDialog } from "@/components/admin-dialog";
 import { CustomDropdown } from "@/components/custom-dropdown";
 
 import { saveChatCreditsConfigAction } from "./actions";
@@ -68,7 +69,8 @@ function ChatCreditsConfigEditor({
   };
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm space-y-5 sm:p-6">
+    <AdminDialog title="Edit token packs" onClose={onCancel} busy={saving} wide>
+      <div className="space-y-5 px-5 py-5 sm:px-6">
       <div>
         <h2 className="text-base font-semibold text-neutral-900">Top-up offering</h2>
         <p className="text-sm text-neutral-500">
@@ -140,13 +142,14 @@ function ChatCreditsConfigEditor({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-4">
+      </div>
+      <div className="admin-dialog-actions">
         <button type="button" className="admin-secondary-button" onClick={onCancel} disabled={saving}>Cancel</button>
         <button
           type="button"
           onClick={save}
           disabled={saving || Boolean(offeringsError)}
-          className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="admin-primary-button"
         >
           {saving ? "Saving…" : "Save token packs"}
         </button>
@@ -156,13 +159,13 @@ function ChatCreditsConfigEditor({
           </span>
         ) : null}
       </div>
-    </section>
+    </AdminDialog>
   );
 }
 
 export function ChatCreditsConfigForm({ config, offerings, offeringsError }: { config: ChatCreditsConfig; offerings: RevenueCatOffering[]; offeringsError: string | null }) {
   const offering = offerings.find((item) => item.id === config.offeringId);
-  return <ConfigurationWorkspace title="Token packs" description="View saved token packs and their credit amounts. Purchase history remains separate below." editLabel="Edit token packs" unavailable={Boolean(offeringsError)}
+  return <ConfigurationWorkspace title="Token packs" editLabel="Edit token packs" unavailable={Boolean(offeringsError)}
     renderEditor={(actions) => <ChatCreditsConfigEditor config={config} offerings={offerings} offeringsError={offeringsError} {...actions} />}
     summary={<div className="space-y-4">
       {offeringsError && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Could not load RevenueCat offerings. Saved token packs are shown; editing is unavailable. {offeringsError}</p>}
