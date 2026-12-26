@@ -57,7 +57,7 @@ export default async function ConversationDetailPage({
   const { items: messages, meta } = messagesRes;
 
   return (
-    <div className="p-8">
+    <div className="admin-page">
       <Link
         href={`/users/${id}/chats`}
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900"
@@ -134,7 +134,7 @@ export default async function ConversationDetailPage({
           <span>
             Page {meta.page} of {meta.totalPages}
           </span>
-          <div className="flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             {meta.hasPreviousPage ? (
               <Link
                 href={`/users/${id}/chats/${conversationId}?${buildQuery(page - 1)}`}

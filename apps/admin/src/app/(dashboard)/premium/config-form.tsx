@@ -8,6 +8,7 @@ import type {
 } from "@fitness/types";
 import { useState, useTransition } from "react";
 
+import { ConfigurationWorkspace, EmptyPanel, SummaryMetric } from "@/components/configuration-workspace";
 import { CustomDropdown } from "@/components/custom-dropdown";
 
 import { savePremiumConfigAction } from "./actions";
@@ -56,14 +57,18 @@ const inputClass =
 
 const toInt = (value: string) => Math.max(0, Math.trunc(Number(value) || 0));
 
-export function PremiumConfigForm({
+function PremiumConfigEditor({
   config,
   offerings,
   offeringsError,
+  onCancel,
+  onSaved,
 }: {
   config: PremiumConfig;
   offerings: RevenueCatOffering[];
   offeringsError: string | null;
+  onCancel: () => void;
+  onSaved: () => void;
 }) {
   const [offeringId, setOfferingId] = useState(config.offeringId ?? NONE);
   const [rows, setRows] = useState<Record<string, Row>>(() =>
@@ -144,12 +149,13 @@ export function PremiumConfigForm({
         freeDietGenerations: toInt(freeDiets),
         freeDietPeriod,
       });
-      setMessage(result.error ? { ok: false, text: result.error } : { ok: true, text: "Saved." });
+      if (result.error) setMessage({ ok: false, text: result.error });
+      else onSaved();
     });
   };
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm space-y-5">
+    <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm space-y-5 sm:p-6">
       <div>
         <h2 className="text-base font-semibold text-neutral-900">Subscription offering</h2>
         <p className="text-sm text-neutral-500">
@@ -168,11 +174,11 @@ export function PremiumConfigForm({
       ) : null}
 
       <div className="max-w-md">
-        <CustomDropdown options={options} value={offeringId} onChange={setOfferingId} />
+        <CustomDropdown ariaLabel="Subscription offering" options={options} value={offeringId} onChange={setOfferingId} />
       </div>
 
       {offering ? (
-        <div className="rounded-xl border border-neutral-200">
+        <div className="admin-table">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
               <tr>
@@ -219,7 +225,7 @@ export function PremiumConfigForm({
                     </td>
                     <td className="px-4 py-3">
                       <div className="relative">
-                        <input type="number" min={0} step="any" disabled={off} value={row.tokensK}
+                        <input aria-label={`${pkg.displayName || pkg.lookupKey} tokens in thousands`} type="number" min={0} step="any" disabled={off} value={row.tokensK}
                           onChange={(e) => setRow(pkg.id, { tokensK: e.target.value })}
                           className={`${inputClass} pr-7`} />
                         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500">
@@ -228,12 +234,11 @@ export function PremiumConfigForm({
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <input type="number" min={0} step={1} disabled={off} value={row.diets}
+                      <input aria-label={`${pkg.displayName || pkg.lookupKey} diet generations`} type="number" min={0} step={1} disabled={off} value={row.diets}
                         onChange={(e) => setRow(pkg.id, { diets: e.target.value })} className={inputClass} />
                     </td>
                     <td className="px-4 py-3">
-                      <CustomDropdown options={PERIODS} value={row.period}
-                        onChange={(period) => setRow(pkg.id, { period: period as PremiumPeriod })} />
+                      <select aria-label={`${pkg.displayName || pkg.lookupKey} refill period`} className={inputClass} disabled={off} value={row.period} onChange={(event) => setRow(pkg.id, { period: event.target.value as PremiumPeriod })}>{PERIODS.map((period) => <option key={period.value} value={period.value}>{period.label}</option>)}</select>
                       {capTooLong ? (
                         <p className="mt-1 text-[11px] text-amber-700">
                           Longer than the {duration.label} subscription — it ends before a refill.
@@ -241,10 +246,9 @@ export function PremiumConfigForm({
                       ) : null}
                     </td>
                     <td className="px-4 py-3 space-y-2">
-                      <CustomDropdown options={EXPIRIES} value={row.expiry}
-                        onChange={(expiry) => setRow(pkg.id, { expiry: expiry as PremiumTokenExpiry })} />
+                      <select aria-label={`${pkg.displayName || pkg.lookupKey} token expiry`} className={inputClass} disabled={off} value={row.expiry} onChange={(event) => setRow(pkg.id, { expiry: event.target.value as PremiumTokenExpiry })}>{EXPIRIES.map((expiry) => <option key={expiry.value} value={expiry.value}>{expiry.label}</option>)}</select>
                       {row.expiry === "custom" ? (
-                        <input type="number" min={1} step={1} placeholder="Days" disabled={off}
+                        <input aria-label={`${pkg.displayName || pkg.lookupKey} token expiry days`} type="number" min={1} step={1} placeholder="Days" disabled={off}
                           value={row.expiryDays}
                           onChange={(e) => setRow(pkg.id, { expiryDays: e.target.value })}
                           className={inputClass} />
@@ -265,44 +269,76 @@ export function PremiumConfigForm({
         </div>
       ) : null}
 
-      <div className="grid max-w-2xl grid-cols-3 gap-4">
+      <div className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <label className="mb-1 block text-sm font-medium text-neutral-900">
             Free users: diet generations
           </label>
-          <input type="number" min={0} step={1} value={freeDiets}
+          <input aria-label="Free user diet generations" type="number" min={0} step={1} value={freeDiets}
             onChange={(e) => setFreeDiets(e.target.value)} className={inputClass} />
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-neutral-900">Per</label>
-          <CustomDropdown options={FREE_PERIODS} value={freeDietPeriod}
+          <CustomDropdown ariaLabel="Free diet period" options={FREE_PERIODS} value={freeDietPeriod}
             onChange={(period) => setFreeDietPeriod(period as PremiumPeriod)} />
         </div>
       <div>
         <label className="mb-1 block text-sm font-medium text-neutral-900">
           Free users: reps history (days)
         </label>
-        <input type="number" min={1} step={1} placeholder="Unlimited" value={freeRepsDays}
+        <input aria-label="Free user reps history days" type="number" min={1} step={1} placeholder="Unlimited" value={freeRepsDays}
           onChange={(e) => setFreeRepsDays(e.target.value)} className={inputClass} />
         <p className="mt-1 text-xs text-neutral-500">Premium users always see full history.</p>
       </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-4">
+        <button type="button" className="admin-secondary-button" onClick={onCancel} disabled={saving}>Cancel</button>
         <button
           type="button"
           onClick={save}
           disabled={saving || Boolean(offeringsError)}
           className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save"}
+          {saving ? "Saving…" : "Save benefits"}
         </button>
         {message ? (
-          <span className={`text-sm ${message.ok ? "text-green-700" : "text-red-700"}`}>
+          <span role="alert" className={`text-sm ${message.ok ? "text-green-700" : "text-red-700"}`}>
             {message.text}
           </span>
         ) : null}
       </div>
     </section>
   );
+}
+
+const PERIOD_LABELS: Record<PremiumPeriod, string> = { weekly: "Weekly", monthly: "Monthly", one_time: "Once per term" };
+
+export function PremiumConfigForm({ config, offerings, offeringsError }: { config: PremiumConfig; offerings: RevenueCatOffering[]; offeringsError: string | null }) {
+  const offering = offerings.find((item) => item.id === config.offeringId);
+  return <ConfigurationWorkspace
+    title="Subscription benefits"
+    description="Saved RevenueCat configuration and the benefits that each package grants."
+    editLabel="Edit benefits"
+    unavailable={Boolean(offeringsError)}
+    renderEditor={(actions) => <PremiumConfigEditor config={config} offerings={offerings} offeringsError={offeringsError} {...actions} />}
+    summary={<div className="space-y-4">
+      {offeringsError && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Could not load RevenueCat offerings. Saved benefits are shown below; editing is disabled until the connection is available. {offeringsError}</p>}
+      {config.offeringId && !offering && !offeringsError && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">The saved offering is not in the current RevenueCat catalogue.</p>}
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryMetric label="RevenueCat offering" value={offering?.displayName || config.offeringLookupKey || config.offeringId || "Not configured"} />
+        <SummaryMetric label="Configured packages" value={config.packs.length} />
+        <SummaryMetric label="Free diet generations" value={config.freeDietGenerations} detail={config.freeDietPeriod === "one_time" ? "Lifetime" : PERIOD_LABELS[config.freeDietPeriod]} />
+        <SummaryMetric label="Free reps history" value={config.freeRepsHistoryDays == null ? "Unlimited" : `${config.freeRepsHistoryDays} days`} />
+      </dl>
+      {config.packs.length ? <div className="admin-table"><table className="w-full text-left text-sm">
+        <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold text-neutral-600"><tr>{["Package", "Tokens", "Diets", "Refill period", "Token expiry"].map((label) => <th scope="col" className="px-4 py-3" key={label}>{label}</th>)}</tr></thead>
+        <tbody>{config.packs.map((pack) => <tr key={pack.packageId} className="border-b border-neutral-100 last:border-0">
+          <td className="px-4 py-4"><p className="font-semibold text-neutral-900">{pack.displayName || pack.packageLookupKey}</p><p className="mt-1 text-xs text-neutral-500">{pack.products.map((product) => product.storeIdentifier).join(", ") || "No store products"}</p></td>
+          <td className="px-4 py-4 font-medium tabular-nums">{pack.tokens.toLocaleString("en-US")}</td><td className="px-4 py-4 tabular-nums">{pack.dietGenerations}</td>
+          <td className="px-4 py-4">{PERIOD_LABELS[pack.period]}</td><td className="px-4 py-4">{pack.tokenExpiry === "custom" ? `${pack.tokenExpiryDays ?? "—"} days` : EXPIRIES.find((expiry) => expiry.value === pack.tokenExpiry)?.label || "End of subscription"}</td>
+        </tr>)}</tbody>
+      </table></div> : <EmptyPanel>No premium packages are configured. Select Edit benefits to choose an offering and configure packages.</EmptyPanel>}
+    </div>}
+  />;
 }

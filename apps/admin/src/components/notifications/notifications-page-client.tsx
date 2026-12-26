@@ -72,6 +72,7 @@ export function NotificationsPageClient({
   const [isPending, startTransition] = useTransition();
 
   const handleCancel = (id: string) => {
+    if (!window.confirm("Cancel this scheduled notification?")) return;
     setCancelingId(id);
     startTransition(async () => {
       try {
@@ -85,7 +86,7 @@ export function NotificationsPageClient({
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Notifications</h1>
           <p className="text-sm text-neutral-500">{meta.total} sent or scheduled</p>
@@ -99,7 +100,7 @@ export function NotificationsPageClient({
         </button>
       </div>
 
-      <div className="mb-4 flex gap-1.5">
+      <div className="mb-4 flex flex-wrap gap-1.5">
         {STATUS_TABS.map((tab) => (
           <Link
             key={tab.label}
@@ -115,7 +116,7 @@ export function NotificationsPageClient({
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <div className="admin-table">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
             <tr>

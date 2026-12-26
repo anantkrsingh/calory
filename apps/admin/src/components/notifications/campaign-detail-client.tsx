@@ -70,6 +70,7 @@ export function CampaignDetailClient({
   const [isPending, startTransition] = useTransition();
 
   const handleCancel = () => {
+    if (!window.confirm("Cancel this scheduled notification?")) return;
     startTransition(async () => {
       await cancelNotificationAction(campaign.id);
       router.refresh();
@@ -152,7 +153,7 @@ export function CampaignDetailClient({
         </div>
       </div>
 
-      <div className="mb-4 flex gap-1.5">
+      <div className="mb-4 flex flex-wrap gap-1.5">
         {STATUS_TABS.map((tab) => (
           <Link
             key={tab.label}
@@ -168,7 +169,7 @@ export function CampaignDetailClient({
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <div className="admin-table">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
             <tr>

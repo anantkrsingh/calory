@@ -9,10 +9,12 @@ import {
   PROMPT_CATEGORY_LABELS,
 } from "@fitness/ai";
 import type { AiPromptConfig, CalorieConfig, LlmProvider, PromptCategory } from "@fitness/types";
-import { PromptCategory as PromptCategories } from "@fitness/types";
-import { Settings2, X } from "lucide-react";
+import { PromptCategory as PromptCategories, DEFAULT_ACTIVITY_MULTIPLIERS, DEFAULT_CATEGORY_METS, DEFAULT_GOAL_ADJUSTMENTS, DEFAULT_KCAL_PER_STEP_PER_KG, DEFAULT_REST_MET_FRACTION, DEFAULT_REST_SECONDS, DEFAULT_SECONDS_PER_SET, DEFAULT_MIN_INTAKE } from "@fitness/types";
+import { Settings2 } from "lucide-react";
 import { useActionState, useState } from "react";
 
+import { AdminDialog } from "@/components/admin-dialog";
+import { ConfigurationWorkspace, SummaryMetric } from "@/components/configuration-workspace";
 import { CustomDropdown, type CustomDropdownOption } from "@/components/custom-dropdown";
 import { CalorieConfigFields } from "./calorie-config-fields";
 import { updateSettingsAction, type SettingsState } from "./actions";
@@ -58,16 +60,14 @@ function buildInitialPrompts(configured: AiPromptConfig[]): AiPromptConfig[] {
   });
 }
 
-export function SettingsForm({
-  initial,
-}: {
-  initial: {
-    freeChatsLimit: number;
-    aiPrompts: AiPromptConfig[];
-    calorieConfig?: CalorieConfig;
-  };
-}) {
-  const [state, formAction, isPending] = useActionState(updateSettingsAction, initialState);
+type SettingsInitial = { freeChatsLimit: number; aiPrompts: AiPromptConfig[]; calorieConfig?: CalorieConfig };
+
+function SettingsEditor({ initial, onCancel, onSaved }: { initial: SettingsInitial; onCancel: () => void; onSaved: () => void }) {
+  const [state, formAction, isPending] = useActionState(async (previous: SettingsState, data: FormData) => {
+    const result = await updateSettingsAction(previous, data);
+    if (result.success) onSaved();
+    return result;
+  }, initialState);
   const [prompts, setPrompts] = useState<AiPromptConfig[]>(() =>
     buildInitialPrompts(initial.aiPrompts),
   );
@@ -159,8 +159,8 @@ export function SettingsForm({
 
   return (
     <>
-      <form action={formAction} className="flex flex-col gap-8">
-        <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <form action={formAction} className="flex flex-col gap-6 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <section>
           <h2 className="mb-1 text-sm font-semibold text-neutral-900">Free AI chats per user</h2>
           <p className="mb-3 text-sm text-neutral-500">
@@ -168,6 +168,7 @@ export function SettingsForm({
           </p>
           <input
             type="number"
+            aria-label="Free AI chats per user"
             name="freeChatsLimit"
             min={0}
             defaultValue={initial.freeChatsLimit}
@@ -176,7 +177,7 @@ export function SettingsForm({
         </section>
 
         <section>
-          <div className="mb-3 flex items-start justify-between gap-4">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-sm font-semibold text-neutral-900">AI prompts &amp; models</h2>
               <p className="text-sm text-neutral-500">
@@ -200,7 +201,7 @@ export function SettingsForm({
               return (
                 <div
                   key={entry.promptCategory}
-                  className="flex items-center justify-between gap-4 border-b border-neutral-100 px-4 py-3 last:border-0"
+                  className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-100 px-4 py-3 last:border-0"
                 >
                   <div>
                     <p className="text-sm font-medium text-neutral-900">
@@ -233,13 +234,18 @@ export function SettingsForm({
         </section>
         </div>
 
-        <CalorieConfigFields initial={initial.calorieConfig} />
+        <details className="rounded-xl border border-neutral-200 bg-neutral-50 p-4" onInvalid={(event) => { event.currentTarget.open = true; }}>
+          <summary className="cursor-pointer font-semibold text-neutral-900">Calorie calculation overrides <span className="ml-2 text-xs font-normal text-neutral-500">Expand to edit</span></summary>
+          <div className="mt-4"><CalorieConfigFields initial={initial.calorieConfig} /></div>
+        </details>
 
         <input type="hidden" name="aiPrompts" value={JSON.stringify(prompts)} />
 
-        {state.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
+        {state.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
         {state.success ? <p className="text-sm text-green-600">Settings saved.</p> : null}
 
+        <div className="flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-4">
+        <button type="button" disabled={isPending} onClick={onCancel} className="admin-secondary-button">Cancel</button>
         <button
           type="submit"
           disabled={isPending}
@@ -247,26 +253,15 @@ export function SettingsForm({
         >
           {isPending ? "Saving…" : "Save changes"}
         </button>
+        </div>
       </form>
 
       {isModalOpen && selectedDraft ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="flex w-full max-w-xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
-              <h2 className="text-lg font-semibold text-neutral-900">Configure AI feature</h2>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="cursor-pointer rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
+        <AdminDialog title="Configure AI feature" onClose={closeModal}>
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-neutral-700">Category</label>
-                <CustomDropdown
+                <CustomDropdown ariaLabel="AI feature category"
                   options={CATEGORY_OPTIONS}
                   value={selectedCategory}
                   onChange={(value) => selectCategory(value as PromptCategory)}
@@ -276,7 +271,7 @@ export function SettingsForm({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-neutral-700">Model provider</label>
-                  <CustomDropdown
+                  <CustomDropdown ariaLabel="Model provider"
                     options={PROVIDER_OPTIONS}
                     value={selectedDraft.provider ?? SERVER_DEFAULT}
                     onChange={updateSelectedProvider}
@@ -293,13 +288,14 @@ export function SettingsForm({
                   ) : customModelEntry ? (
                     <input
                       type="text"
+                      aria-label="Custom model ID"
                       value={selectedDraft.model ?? ""}
                       onChange={(event) => updateSelectedModel(event.target.value)}
                       placeholder="e.g. gpt-4.1-nano"
                       className="w-full cursor-text rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none focus:border-neutral-900"
                     />
                   ) : (
-                    <CustomDropdown
+                    <CustomDropdown ariaLabel="Model"
                       options={modelOptionsFor(selectedDraft.provider)}
                       value={selectedDraft.model ?? ""}
                       onChange={updateSelectedModel}
@@ -312,6 +308,7 @@ export function SettingsForm({
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-neutral-700">Prompt</label>
                 <textarea
+                  aria-label="Prompt"
                   value={selectedDraft.prompt}
                   onChange={(event) => updateSelectedPrompt(event.target.value)}
                   rows={8}
@@ -336,9 +333,33 @@ export function SettingsForm({
                 Apply
               </button>
             </div>
-          </div>
-        </div>
+        </AdminDialog>
       ) : null}
     </>
   );
+}
+
+const humanize = (key: string) => key.replace(/([A-Z])/g, " $1").replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
+function CalorieSummary({ config }: { config?: CalorieConfig }) {
+  const groups = [
+    { title: "Exercise MET", defaults: DEFAULT_CATEGORY_METS, overrides: config?.categoryMets },
+    { title: "Activity multipliers", defaults: DEFAULT_ACTIVITY_MULTIPLIERS, overrides: config?.activityMultipliers },
+    { title: "Goal adjustments", defaults: DEFAULT_GOAL_ADJUSTMENTS, overrides: config?.goalAdjustments },
+    { title: "Other constants", defaults: { kcalPerStepPerKg: DEFAULT_KCAL_PER_STEP_PER_KG, secondsPerSet: DEFAULT_SECONDS_PER_SET, defaultRestSeconds: DEFAULT_REST_SECONDS, restMetFraction: DEFAULT_REST_MET_FRACTION, minIntakeMale: DEFAULT_MIN_INTAKE.male, minIntakeFemale: DEFAULT_MIN_INTAKE.female }, overrides: config ? { kcalPerStepPerKg: config.kcalPerStepPerKg, secondsPerSet: config.secondsPerSet, defaultRestSeconds: config.defaultRestSeconds, restMetFraction: config.restMetFraction, minIntakeMale: config.minIntakeMale, minIntakeFemale: config.minIntakeFemale } : undefined },
+  ];
+  return <section className="space-y-3"><div><h3 className="font-semibold text-neutral-900">Calorie calculation</h3><p className="mt-1 text-sm text-neutral-500">Current effective values. Default labels distinguish built-in constants from overrides.</p></div>
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{groups.map((group) => <div key={group.title} className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"><h4 className="text-sm font-semibold">{group.title}</h4><dl className="mt-3 divide-y divide-neutral-100">{Object.entries(group.defaults).map(([key, fallback]) => { const override = (group.overrides as Record<string, number | undefined> | undefined)?.[key]; return <div key={key} className="flex items-center justify-between gap-3 py-2 text-sm"><dt className="min-w-0 break-words text-neutral-600">{humanize(key)}</dt><dd className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-right font-medium tabular-nums">{override ?? fallback}<span className={override === undefined ? "shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-normal text-neutral-600" : "shrink-0 rounded bg-orange-50 px-1.5 py-0.5 text-xs font-normal text-orange-800"}>{override === undefined ? "Default" : "Custom"}</span></dd></div>; })}</dl></div>)}</div>
+  </section>;
+}
+
+export function SettingsForm({ initial }: { initial: SettingsInitial }) {
+  const prompts = buildInitialPrompts(initial.aiPrompts);
+  return <ConfigurationWorkspace title="App configuration" description="Review settings as they are saved. Edit only when you need to make changes." editLabel="Edit settings"
+    renderEditor={(actions) => <SettingsEditor initial={initial} {...actions} />}
+    summary={<div className="space-y-6">
+      <dl className="grid gap-3 sm:grid-cols-2"><SummaryMetric label="Free AI chats per user" value={initial.freeChatsLimit} /><SummaryMetric label="AI features with custom prompts" value={`${prompts.filter((entry) => entry.prompt.trim()).length} / ${prompts.length}`} /></dl>
+      <section><div className="mb-3"><h3 className="font-semibold text-neutral-900">AI prompts &amp; models</h3><p className="mt-1 text-sm text-neutral-500">Models and prompt configuration currently in use.</p></div><div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">{prompts.map((entry) => <div key={entry.promptCategory} className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3 last:border-0"><div className="min-w-0"><p className="text-sm font-semibold text-neutral-900">{PROMPT_CATEGORY_LABELS[entry.promptCategory]}</p><p className="text-xs text-neutral-500">{entry.prompt.trim() ? "Custom prompt configured" : "Built-in fallback"}</p></div><span className="max-w-full break-words rounded-lg bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700">{entry.provider ? `${LLM_PROVIDER_LABELS[entry.provider]} · ${entry.model || "Default model"}` : "Server default"}</span></div>)}</div></section>
+      <CalorieSummary config={initial.calorieConfig} />
+    </div>}
+  />;
 }

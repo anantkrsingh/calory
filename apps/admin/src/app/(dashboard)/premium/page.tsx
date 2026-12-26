@@ -20,7 +20,7 @@ export default async function PremiumPage() {
   ]);
 
   return (
-    <div className="p-8 space-y-8">
+    <div className="admin-page space-y-8">
       <div>
         <h1 className="text-xl font-semibold text-neutral-900">Premium</h1>
         <p className="text-sm text-neutral-500">
