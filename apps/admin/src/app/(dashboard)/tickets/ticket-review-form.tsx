@@ -1,8 +1,7 @@
 "use client";
 
 import type { SupportTicket, TicketStatus } from "@fitness/types";
-import { useActionState, useState } from "react";
-import { Pencil } from "lucide-react";
+import { useActionState } from "react";
 
 import { AdminDialog } from "@/components/admin-dialog";
 
@@ -15,16 +14,7 @@ const STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
   { value: "closed", label: "Closed" },
 ];
 
-export function TicketReviewForm({ ticket }: { ticket: SupportTicket }) {
-  const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(false);
-  return <section className="mt-4 border-t border-neutral-200 pt-4">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h3 className="text-sm font-semibold text-neutral-900">Admin review</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-600">{ticket.adminNote || "No admin note yet."}</p>{saved && <p role="status" className="mt-2 text-sm text-emerald-700">Review saved.</p>}</div><button type="button" className="admin-secondary-button" onClick={() => { setSaved(false); setEditing(true); }}><Pencil aria-hidden="true" size={15} />Edit review</button></div>
-    {editing && <TicketEditor ticket={ticket} onCancel={() => setEditing(false)} onSaved={() => { setSaved(true); setEditing(false); }} />}
-  </section>;
-}
-
-function TicketEditor({ ticket, onCancel, onSaved }: { ticket: SupportTicket; onCancel: () => void; onSaved: () => void }) {
+export function TicketEditor({ ticket, onCancel, onSaved }: { ticket: SupportTicket; onCancel: () => void; onSaved: () => void }) {
   const [state, action, pending] = useActionState(async (previous: { error?: string; success?: boolean }, data: FormData) => { const result = await updateTicketAction(previous, data); if (result.success) onSaved(); return result; }, {});
 
   return (
