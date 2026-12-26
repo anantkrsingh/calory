@@ -39,7 +39,7 @@ export default async function ChatCreditsPage({
   const { items, meta } = purchases;
 
   return (
-    <div className="p-8 space-y-8">
+    <div className="admin-page space-y-8">
       <div>
         <h1 className="text-xl font-semibold text-neutral-900">Chat tokens</h1>
         <p className="text-sm text-neutral-500">
@@ -58,7 +58,7 @@ export default async function ChatCreditsPage({
           <h2 className="text-base font-semibold text-neutral-900">Purchase history</h2>
           <span className="text-sm text-neutral-500">{meta.total} purchases</span>
         </div>
-        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="admin-table">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
               <tr>
@@ -121,7 +121,7 @@ export default async function ChatCreditsPage({
             <span>
               Page {meta.page} of {meta.totalPages}
             </span>
-            <div className="flex gap-2">
+            <div className="flex min-w-0 flex-wrap gap-2">
               {meta.hasPreviousPage ? (
                 <a href={`?page=${page - 1}`} className="rounded-lg border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50">
                   Previous

@@ -1,9 +1,9 @@
 "use client";
 
-import { Bell, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { AdminDialog } from "@/components/admin-dialog";
 import { createNotificationAction } from "@/lib/notification-actions";
 import { UserPicker } from "./user-picker";
 
@@ -104,29 +104,12 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-800">
-              <Bell size={18} />
-            </div>
-            <h2 className="text-base font-semibold text-neutral-900">New notification</h2>
-          </div>
-          <button
-            onClick={handleClose}
-            className="cursor-pointer rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-            aria-label="Close"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5 px-6 py-5">
+    <AdminDialog title="New notification" onClose={handleClose} busy={isPending}>
+        <form onSubmit={handleSubmit} className="space-y-5 px-4 py-5 sm:px-6">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-neutral-600">Title</label>
             <input
-              type="text"
+              aria-label="Notification title" type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={TITLE_MAX}
@@ -141,7 +124,7 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
           <div>
             <label className="mb-1.5 block text-xs font-medium text-neutral-600">Body</label>
             <textarea
-              value={body}
+              aria-label="Notification body" value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={BODY_MAX}
               rows={3}
@@ -155,7 +138,7 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-neutral-600">Send to</label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setTargetMode("all")}
@@ -211,7 +194,7 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-neutral-600">When</label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setScheduleMode("now")}
@@ -238,7 +221,7 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
 
             {scheduleMode === "later" ? (
               <input
-                type="datetime-local"
+                aria-label="Scheduled date and time" type="datetime-local"
                 value={scheduledAt}
                 min={minScheduledAt}
                 onChange={(e) => setScheduledAt(e.target.value)}
@@ -248,7 +231,7 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
           </div>
 
           {error ? (
-            <div className="flex items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
             </div>
           ) : null}
@@ -256,7 +239,7 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
           <div className="flex justify-end gap-2 border-t border-neutral-100 pt-4">
             <button
               type="button"
-              onClick={handleClose}
+              onClick={handleClose} disabled={isPending}
               className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-50"
             >
               Cancel
@@ -274,7 +257,6 @@ export function NewNotificationModal({ isOpen, onClose }: NewNotificationModalPr
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AdminDialog>
   );
 }

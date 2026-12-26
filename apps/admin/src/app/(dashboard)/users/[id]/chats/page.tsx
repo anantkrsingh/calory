@@ -46,7 +46,7 @@ export default async function UserChatsPage({
   );
 
   return (
-    <div className="p-8">
+    <div className="admin-page">
       <Link
         href="/users"
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900"
@@ -63,7 +63,7 @@ export default async function UserChatsPage({
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <div className="admin-table">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
             <tr>
@@ -112,7 +112,7 @@ export default async function UserChatsPage({
           <span>
             Page {meta.page} of {meta.totalPages}
           </span>
-          <div className="flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             {meta.hasPreviousPage ? (
               <Link
                 href={`/users/${id}/chats?${buildQuery(page - 1)}`}

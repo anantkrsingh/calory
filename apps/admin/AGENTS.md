@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Admin interface
+
+Use the scoped `.agents/skills/web-design-guidelines/SKILL.md` and `.agents/skills/react-best-practices/SKILL.md` when changing admin screens. Saved records should be read-only by default; reveal forms only through a deliberate Edit/Create action. Preserve accessibility, responsive layouts, existing mutations, and server-side authentication.

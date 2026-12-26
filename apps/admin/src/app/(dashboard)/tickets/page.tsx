@@ -62,7 +62,7 @@ export default async function TicketsPage({
   );
 
   return (
-    <div className="p-8">
+    <div className="admin-page">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
@@ -125,7 +125,7 @@ export default async function TicketsPage({
                 </div>
               </div>
 
-              <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-neutral-700">
+              <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-neutral-700">
                 {ticket.message}
               </p>
 
@@ -147,8 +147,8 @@ export default async function TicketsPage({
               ) : null}
 
               {ticket.timeline.length > 0 ? (
-                <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-                  <h3 className="text-sm font-semibold text-neutral-900">Timeline</h3>
+                <details className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-neutral-900">Timeline ({ticket.timeline.length})</summary>
                   <div className="mt-3 grid gap-3">
                     {ticket.timeline.map((event) => (
                       <div key={event.id} className="border-l-2 border-neutral-300 pl-3">
@@ -174,7 +174,7 @@ export default async function TicketsPage({
                       </div>
                     ))}
                   </div>
-                </div>
+                </details>
               ) : null}
 
               <TicketReviewForm ticket={ticket} />
