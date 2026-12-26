@@ -30,3 +30,7 @@ PLAYWRIGHT_MODULE=/tmp/fitness-admin-ui-test/node_modules/playwright/index.mjs \
 ```
 
 Set `CHROMIUM_PATH` to an existing compatible Chromium executable if desired. An optional `SMOKE_SCREENSHOT_DIR` directory captures mock-data desktop and mobile screenshots for visual review. Test writes are accepted exclusively by the mock server on loopback; no production credentials, records or notification sends are needed.
+
+## UI component conventions
+
+The app uses the official shadcn/ui new-york-v4 registry components under `src/components/ui` (installed from [shadcn/ui registry](https://ui.shadcn.com), using individual Radix packages and the existing admin palette). Use Button, Input, Textarea, Label, NativeSelect, Checkbox, Table, Card, Badge, Dialog, Popover and Tooltip for new UI. Shared TableAction provides icon-only actions with accessible names and hover/focus tooltips. Shared AdminDialog preserves explicit Save/Cancel, busy dismissal and focus restoration. Use `ADMIN_SMOKE_PRODUCTION=1` after building the admin to exercise the production bundle against the isolated mock API.

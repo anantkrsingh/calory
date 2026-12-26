@@ -1,9 +1,15 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+
 import type { PremiumPack, User } from "@fitness/types";
 import { AlertCircle, Calendar, CreditCard, Sparkles } from "lucide-react";
 import { useState, useTransition } from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { AdminDialog } from "@/components/admin-dialog";
 import { CustomDatePicker } from "@/components/custom-date-picker";
 import { CustomDropdown, type CustomDropdownOption } from "@/components/custom-dropdown";
@@ -138,21 +144,21 @@ export function EditUserModal({
                 <Sparkles size={16} className="text-amber-500" />
                 <span>AI Chat Credits</span>
               </div>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={handleResetToDefaultCredits}
                 className="cursor-pointer text-xs text-neutral-600 hover:text-neutral-900 underline font-medium"
               >
                 Reset to Default ({defaultCredits})
-              </button>
+              </Button>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">
+                <Label className="block text-xs font-medium text-neutral-600 mb-1">
                   Total Credits
-                </label>
-                <input
+                </Label>
+                <Input
                   aria-label="Total credits" type="number"
                   min="0"
                   value={totalCredits}
@@ -162,10 +168,10 @@ export function EditUserModal({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">
+                <Label className="block text-xs font-medium text-neutral-600 mb-1">
                   Remaining Credits
-                </label>
-                <input
+                </Label>
+                <Input
                   aria-label="Remaining credits" type="number"
                   min="0"
                   value={remainingCredits}
@@ -196,9 +202,9 @@ export function EditUserModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1">
+              <Label className="block text-xs font-medium text-neutral-600 mb-1">
                 Package
-              </label>
+              </Label>
               <CustomDropdown ariaLabel="Premium package"
                 options={planDropdownOptions}
                 value={selectedPackageId}
@@ -208,10 +214,10 @@ export function EditUserModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1 flex items-center gap-1">
+              <Label className="block text-xs font-medium text-neutral-600 mb-1 flex items-center gap-1">
                 <Calendar size={13} />
                 <span>Plan Expires On</span>
-              </label>
+              </Label>
               <CustomDatePicker
                 dropUp
                 value={planExpiresAt}
@@ -227,9 +233,9 @@ export function EditUserModal({
           {/* Account Settings */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1">
+              <Label className="block text-xs font-medium text-neutral-600 mb-1">
                 User Role
-              </label>
+              </Label>
               <CustomDropdown ariaLabel="User role"
                 dropUp
                 options={roleDropdownOptions}
@@ -239,34 +245,33 @@ export function EditUserModal({
             </div>
 
             <div className="flex items-center pt-5">
-              <label className="flex items-center gap-2 cursor-pointer text-sm text-neutral-700">
-                <input
-                  type="checkbox"
+              <Label className="flex items-center gap-2 cursor-pointer text-sm text-neutral-700">
+                <Checkbox
                   checked={emailVerified}
-                  onChange={(e) => setEmailVerified(e.target.checked)}
+                  onCheckedChange={(checked) => setEmailVerified(checked === true)}
                   className="cursor-pointer h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
                 />
                 <span className="text-xs font-medium">Email Verified</span>
-              </label>
+              </Label>
             </div>
           </div>
 
           {/* Form Actions */}
           <div className="flex items-center justify-end gap-2 border-t border-neutral-100 pt-4">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={onClose} disabled={isPending}
               className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="submit"
               disabled={isPending || isRemainingExceeded}
               className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPending ? "Saving..." : "Save Changes"}
-            </button>
+            </Button>
           </div>
         </form>
     </AdminDialog>

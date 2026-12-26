@@ -1,13 +1,46 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #c2410c;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #262626;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --accent: #fff7ed;
+  --accent-foreground: #9a3412;
+  --destructive: #dc2626;
+  --border: #e5e5e5;
+  --input: #d4d4d4;
+  --ring: #c2410c;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -33,13 +66,11 @@ body {
 }
 
 /* Shared admin workspace primitives. Keep data screens calm and scannable. */
+@layer base { * { @apply border-border; } }
 body { font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif; }
 .admin-page { @apply mx-auto w-full min-w-0 max-w-[1600px] p-4 sm:p-6 lg:p-8; }
 .admin-page h1 { @apply text-2xl font-semibold tracking-tight text-neutral-900; text-wrap: balance; }
 .admin-count { @apply inline-flex shrink-0 items-center rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-neutral-600; }
-.admin-primary-button { @apply inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-50; }
-.admin-secondary-button { @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50; }
-.admin-icon-button { @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-50; }
 .admin-table { @apply min-w-0 overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm; }
 .admin-table table { min-width: 680px; }
 .exercise-table table { min-width: 900px; }
@@ -47,9 +78,8 @@ body { font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif; }
 .admin-table th { white-space: nowrap; }
 .admin-table td { overflow-wrap: anywhere; }
 .admin-table td img { flex-shrink: 0; }
-.admin-dialog { position: fixed; margin: auto; width: calc(100% - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain; border: 1px solid #e5e5e5; border-radius: 1rem; background: white; color: #171717; box-shadow: 0 20px 60px #0003; }
 .admin-dialog { scroll-padding-block: 5rem 6rem; }
 .admin-dialog-actions { @apply sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 border-t border-neutral-200 bg-white px-5 py-4 sm:px-6; }
-.admin-dialog::backdrop { background: #17171788; backdrop-filter: blur(3px); }
+[data-slot="dialog-overlay"] { backdrop-filter: blur(3px); }
 :where(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid #c2410c !important; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

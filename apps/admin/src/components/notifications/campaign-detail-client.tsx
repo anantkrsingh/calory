@@ -1,4 +1,10 @@
 "use client";
+import { Card } from "@/components/ui/card";
+
+
+import { Button } from "@/components/ui/button";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+
 
 import type { NotificationCampaign, NotificationDelivery, Paginated } from "@fitness/types";
 import { ArrowLeft } from "lucide-react";
@@ -87,7 +93,7 @@ export function CampaignDetailClient({
         Notifications
       </Link>
 
-      <div className="mb-6 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+      <Card className="mb-6 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <div className="mb-1.5 flex items-center gap-2">
@@ -97,13 +103,13 @@ export function CampaignDetailClient({
             <p className="max-w-xl text-sm text-neutral-600">{campaign.body}</p>
           </div>
           {campaign.status === "scheduled" ? (
-            <button
+            <Button variant="ghost"
               onClick={handleCancel}
               disabled={isPending}
               className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isPending ? "Canceling…" : "Cancel send"}
-            </button>
+            </Button>
           ) : null}
         </div>
 
@@ -151,7 +157,7 @@ export function CampaignDetailClient({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
       <div className="mb-4 flex flex-wrap gap-1.5">
         {STATUS_TABS.map((tab) => (
@@ -170,55 +176,55 @@ export function CampaignDetailClient({
       </div>
 
       <div className="admin-table">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
-            <tr>
-              <th className="px-4 py-3">User</th>
-              <th className="px-4 py-3">Platform</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Error</th>
-              <th className="px-4 py-3">Updated</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-left text-sm">
+          <TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
+            <TableRow>
+              <TableHead className="px-4 py-3">User</TableHead>
+              <TableHead className="px-4 py-3">Platform</TableHead>
+              <TableHead className="px-4 py-3">Status</TableHead>
+              <TableHead className="px-4 py-3">Error</TableHead>
+              <TableHead className="px-4 py-3">Updated</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {deliveries.map((delivery) => (
-              <tr
+              <TableRow
                 key={delivery.id}
                 className="border-b border-neutral-100 hover:bg-neutral-50/60"
               >
-                <td className="px-4 py-3">
+                <TableCell className="px-4 py-3">
                   <p className="font-medium text-neutral-900">{delivery.userDisplayName}</p>
                   <p className="text-xs text-neutral-500">{delivery.userEmail}</p>
-                </td>
-                <td className="px-4 py-3 text-xs uppercase text-neutral-500">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-xs uppercase text-neutral-500">
                   {delivery.platform}
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell className="px-4 py-3">
                   <DeliveryStatusBadge status={delivery.status} />
-                </td>
-                <td className="px-4 py-3 text-xs text-neutral-600">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-xs text-neutral-600">
                   {delivery.errorMessage ? (
                     <span title={delivery.errorCode}>{delivery.errorMessage}</span>
                   ) : (
                     <span className="text-neutral-300">—</span>
                   )}
-                </td>
-                <td className="px-4 py-3 text-xs text-neutral-500">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-xs text-neutral-500">
                   {formatDateTime(
                     delivery.deliveredAt ?? delivery.failedAt ?? delivery.sentAt,
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {deliveries.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-neutral-500">
+              <TableRow>
+                <TableCell colSpan={5} className="px-4 py-8 text-center text-neutral-500">
                   No deliveries{status ? ` with status "${status}"` : ""} yet.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : null}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {meta.totalPages > 1 ? (

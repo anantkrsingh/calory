@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+
 import type { User } from "@fitness/types";
 import { Bell, Coins, Crown, Dumbbell, LifeBuoy, LogOut, Settings, Users as UsersIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -40,10 +44,11 @@ export function Sidebar({ user }: { user: User }) {
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
+            <Tooltip key={href}>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" asChild className="h-auto w-full p-0">
             <Link
-              key={href}
               href={href}
-              title={label}
               aria-label={label}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-11 items-center justify-center gap-3 rounded-xl px-2 py-2.5 text-sm font-medium transition-colors sm:justify-start sm:px-3.5 ${
@@ -55,6 +60,10 @@ export function Sidebar({ user }: { user: User }) {
               <Icon aria-hidden="true" size={18} strokeWidth={active ? 2.5 : 2} className={active ? "text-orange-600" : "text-neutral-400"} />
               <span className="hidden sm:inline">{label}</span>
             </Link>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="sm:hidden">{label}</TooltipContent>
+            </Tooltip>
           );
         })}
       </nav>
@@ -67,13 +76,13 @@ export function Sidebar({ user }: { user: User }) {
           <p className="truncate text-xs text-neutral-500">{user.email}</p>
         </div>
         <form action={logoutAction}>
-          <button
+          <Button variant="ghost"
             type="submit" aria-label="Logout" title="Logout"
             className="flex min-h-10 w-full items-center justify-center gap-3 sm:justify-start rounded-lg px-3 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-900"
           >
             <LogOut size={18} strokeWidth={2} />
             <span className="hidden sm:inline">Logout</span>
-          </button>
+          </Button>
         </form>
       </div>
     </aside>

@@ -1,10 +1,16 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+
+
 import type { SupportTicket, TicketStatus } from "@fitness/types";
 import { Eye, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Badge } from "@/components/ui/badge";
+import { TableAction } from "@/components/table-action";
 import { AdminDialog } from "@/components/admin-dialog";
 import { TicketEditor } from "./ticket-review-form";
 
@@ -23,7 +29,7 @@ const EVENT_LABELS = {
 const dateFormatter = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
 function StatusBadge({ status }: { status: TicketStatus }) {
-  return <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASSES[status]}`}>{STATUS_LABELS[status]}</span>;
+  return <Badge variant="outline" className={STATUS_CLASSES[status]}>{STATUS_LABELS[status]}</Badge>;
 }
 
 function TicketDetails({ ticket, onClose }: { ticket: SupportTicket; onClose: () => void }) {
@@ -51,9 +57,9 @@ function TicketDetails({ ticket, onClose }: { ticket: SupportTicket; onClose: ()
           {ticket.attachments.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {ticket.attachments.map((attachment, index) => (
-                <a key={attachment.publicId} href={attachment.url} target="_blank" rel="noreferrer" className="admin-secondary-button">
+                <Button key={attachment.publicId} variant="outline" asChild><a href={attachment.url} target="_blank" rel="noreferrer">
                   Attachment {index + 1}{attachment.bytes ? ` · ${(attachment.bytes / (1024 * 1024)).toFixed(1)} MB` : ""}
-                </a>
+                </a></Button>
               ))}
             </div>
           )}
@@ -85,7 +91,7 @@ function TicketDetails({ ticket, onClose }: { ticket: SupportTicket; onClose: ()
           ) : <p className="mt-2 text-sm text-neutral-500">No timeline events yet.</p>}
         </section>
       </div>
-      <div className="admin-dialog-actions"><button type="button" className="admin-secondary-button" onClick={onClose}>Close</button></div>
+      <div className="admin-dialog-actions"><Button variant="outline" type="button" size="lg" onClick={onClose}>Close</Button></div>
     </AdminDialog>
   );
 }
@@ -101,32 +107,32 @@ export function TicketTable({ tickets }: { tickets: SupportTicket[] }) {
     <>
       <div role="status" aria-live="polite">{saved && <p className="mb-3 text-sm font-medium text-emerald-700">Review saved.</p>}</div>
       <div className="admin-table">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            <tr>
-              {["Subject", "User", "Status", "Created (UTC)", "Attachments"].map((label) => <th key={label} scope="col" className="px-4 py-3">{label}</th>)}
-              <th scope="col" className="min-w-[220px] px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-left text-sm">
+          <TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            <TableRow>
+              {["Subject", "User", "Status", "Created (UTC)", "Attachments"].map((label) => <TableHead key={label} scope="col" className="px-4 py-3">{label}</TableHead>)}
+              <TableHead scope="col" className="min-w-[100px] px-4 py-3 text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {tickets.map((item) => (
-              <tr key={item.id} className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50">
-                <td className="min-w-[180px] px-4 py-4"><p className="max-w-sm break-words font-semibold text-neutral-900">{item.subject}</p></td>
-                <td className="min-w-[160px] px-4 py-4"><p className="break-words font-medium text-neutral-800">{item.userDisplayName || "User"}</p><p className="break-all text-xs text-neutral-500">{item.userEmail || item.userId}</p></td>
-                <td className="px-4 py-4"><StatusBadge status={item.status} /></td>
-                <td className="min-w-[150px] px-4 py-4 text-xs text-neutral-600"><time dateTime={item.createdAt}>{dateFormatter.format(new Date(item.createdAt))}</time></td>
-                <td className="px-4 py-4 tabular-nums text-neutral-600">{item.attachments.length}</td>
-                <td className="px-4 py-4">
+              <TableRow key={item.id} className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50">
+                <TableCell className="min-w-[180px] px-4 py-4"><p className="max-w-sm break-words font-semibold text-neutral-900">{item.subject}</p></TableCell>
+                <TableCell className="min-w-[160px] px-4 py-4"><p className="break-words font-medium text-neutral-800">{item.userDisplayName || "User"}</p><p className="break-all text-xs text-neutral-500">{item.userEmail || item.userId}</p></TableCell>
+                <TableCell className="px-4 py-4"><StatusBadge status={item.status} /></TableCell>
+                <TableCell className="min-w-[150px] px-4 py-4 text-xs text-neutral-600"><time dateTime={item.createdAt}>{dateFormatter.format(new Date(item.createdAt))}</time></TableCell>
+                <TableCell className="px-4 py-4 tabular-nums text-neutral-600">{item.attachments.length}</TableCell>
+                <TableCell className="px-4 py-4">
                   <div className="flex justify-end gap-2">
-                    <button type="button" className="admin-secondary-button" onClick={() => { setSaved(false); setSelected({ id: item.id, mode: "view" }); }}><Eye aria-hidden="true" size={16} />View</button>
-                    <button type="button" className="admin-secondary-button" onClick={() => { setSaved(false); setSelected({ id: item.id, mode: "edit" }); }}><Pencil aria-hidden="true" size={16} />Edit review</button>
+                    <TableAction label="View" onClick={() => { setSaved(false); setSelected({ id: item.id, mode: "view" }); }}><Eye aria-hidden="true" /></TableAction>
+                    <TableAction label="Edit review" onClick={() => { setSaved(false); setSelected({ id: item.id, mode: "edit" }); }}><Pencil aria-hidden="true" /></TableAction>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-            {tickets.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-neutral-500">No tickets found.</td></tr>}
-          </tbody>
-        </table>
+            {tickets.length === 0 && <TableRow><TableCell colSpan={6} className="px-4 py-10 text-center text-neutral-500">No tickets found.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
       </div>
       {ticket && selected?.mode === "view" && <TicketDetails key={ticket.id} ticket={ticket} onClose={close} />}
       {ticket && selected?.mode === "edit" && <TicketEditor key={ticket.id} ticket={ticket} onCancel={close} onSaved={() => { close(); setSaved(true); router.refresh(); }} />}

@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import type { Paginated, SupportTicket, TicketStatus } from "@fitness/types";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default async function TicketsPage({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <h1>Support tickets</h1>
-          <span className="admin-count">{meta.total}<span className="sr-only"> total tickets</span></span>
+          <Badge variant="outline" className="admin-count">{meta.total}<span className="sr-only"> total tickets</span></Badge>
         </div>
       </div>
 

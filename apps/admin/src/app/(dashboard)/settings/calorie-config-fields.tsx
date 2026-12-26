@@ -1,4 +1,9 @@
 "use client";
+import { Card } from "@/components/ui/card";
+
+
+import { Input } from "@/components/ui/input";
+
 
 import type { CalorieConfig } from "@fitness/types";
 import {
@@ -142,7 +147,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
         </p>
       </div>
 
-      <input type="hidden" name="calorieConfig" value={JSON.stringify(payload)} />
+      <Input type="hidden" name="calorieConfig" value={JSON.stringify(payload)} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         <Group title="MET per exercise category" note="Drives calories burned per logged set.">
@@ -152,7 +157,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
               label={CATEGORY_LABELS[category]}
               hint={`${CATEGORY_SOURCES[category]} — default ${DEFAULT_CATEGORY_METS[category]}`}
             >
-              <input
+              <Input
                 type="number"
                 step="0.1"
                 min={1}
@@ -175,7 +180,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
               label={ACTIVITY_LABELS[level]}
               hint={`Default ${DEFAULT_ACTIVITY_MULTIPLIERS[level]}`}
             >
-              <input
+              <Input
                 type="number"
                 step="0.005"
                 min={1}
@@ -201,7 +206,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
               label={GOAL_LABELS[goal]}
               hint={`Default ${DEFAULT_GOAL_ADJUSTMENTS[goal]}`}
             >
-              <input
+              <Input
                 type="number"
                 step="0.01"
                 min={-0.5}
@@ -222,7 +227,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
             label="kcal per step per kg"
             hint={`Default ${DEFAULT_KCAL_PER_STEP_PER_KG.toFixed(6)} (~0.04 kcal/step at 70 kg)`}
           >
-            <input
+            <Input
               type="number"
               step="0.000001"
               min={0}
@@ -234,7 +239,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
             />
           </Row>
           <Row label="Seconds per set" hint={`Default ${DEFAULT_SECONDS_PER_SET}`}>
-            <input
+            <Input
               type="number"
               min={5}
               max={600}
@@ -245,7 +250,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
             />
           </Row>
           <Row label="Default rest (seconds)" hint={`Default ${DEFAULT_REST_SECONDS}`}>
-            <input
+            <Input
               type="number"
               min={0}
               max={600}
@@ -259,7 +264,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
             label="Rest MET fraction"
             hint={`Rest burns this share of the working rate — default ${DEFAULT_REST_MET_FRACTION}`}
           >
-            <input
+            <Input
               type="number"
               step="0.05"
               min={0}
@@ -274,7 +279,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
             label="Minimum intake (male)"
             hint={`Never prescribe below this — default ${DEFAULT_MIN_INTAKE.male}`}
           >
-            <input
+            <Input
               type="number"
               min={800}
               max={4000}
@@ -288,7 +293,7 @@ export function CalorieConfigFields({ initial }: { initial?: CalorieConfig }) {
             label="Minimum intake (female)"
             hint={`Never prescribe below this — default ${DEFAULT_MIN_INTAKE.female}`}
           >
-            <input
+            <Input
               type="number"
               min={800}
               max={4000}
@@ -317,7 +322,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <div
+    <Card
       className={`flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white ${
         wide ? "lg:col-span-2 2xl:col-span-1" : ""
       }`}
@@ -327,7 +332,7 @@ function Group({
         <p className="text-xs text-neutral-500">{note}</p>
       </div>
       <div className="flex-1">{children}</div>
-    </div>
+    </Card>
   );
 }
 
