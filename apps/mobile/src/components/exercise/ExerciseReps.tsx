@@ -63,7 +63,7 @@ function formatSet(set: ExerciseRepHistorySet): string {
 
 type ExerciseRepsProps = {
   exerciseId: string | undefined;
-  /** Space kept clear at the bottom of the list for the floating Start button. */
+  /** Space kept clear at the bottom of the list for the navigation and active timer. */
   bottomInset: number;
 };
 

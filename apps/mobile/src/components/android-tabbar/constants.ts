@@ -1,2 +1,0 @@
-export const ANDROID_TAB_BAR_HEIGHT = 70;
-export const ANDROID_TAB_BAR_MARGIN_BOTTOM = 8;

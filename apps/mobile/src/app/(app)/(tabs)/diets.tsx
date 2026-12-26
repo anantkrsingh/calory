@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDockInset } from '@/components/navigation/constants';
 import { AddPortionSheet, type AddPortionSheetRef } from '@/components/diet/AddPortionSheet';
 import { CalorieBalanceCard } from '@/components/diet/CalorieBalanceCard';
 import { ExtrasCard } from '@/components/diet/ExtrasCard';
@@ -24,7 +25,7 @@ import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { CitationsSheet, type CitationsSheetRef } from '@/components/ui/CitationsSheet';
 import PrimaryButton from '@/components/ui/PrimaryButton';
-import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
+import { Brand, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { currentWeekDates, todayIsoDate, weekdayName } from '@/lib/date';
@@ -42,6 +43,7 @@ export default function DietsScreen() {
   const theme = useTheme();
   const isDark = useColorScheme() === 'dark';
   const router = useRouter();
+  const dockInset = useDockInset();
   const insets = useSafeAreaInsets();
   const today = useState(todayIsoDate)[0];
   const weekDates = useState(currentWeekDates)[0];
@@ -354,7 +356,7 @@ export default function DietsScreen() {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: BottomTabInset + insets.bottom },
+          { paddingBottom: dockInset + 12 },
           // No header above to take the top inset when the switcher is
           // hidden — take it here instead so content clears the notch.
           !showSwitcher && { paddingTop: insets.top + Spacing.three },

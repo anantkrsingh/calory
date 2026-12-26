@@ -1,67 +1,41 @@
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { destinations } from '@/components/navigation/constants';
+import { Tabs } from 'expo-router';
+import { useLayoutEffect } from 'react';
+import { useSetTabBarProps, type TabBarProps } from '@/components/navigation/tab-bar-portal';
 
-import { Brand } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+/**
+ * Captures React Navigation tab-bar props and publishes them so the bar can
+ * render as a sibling of BlurTargetView (required for Android blur).
+ */
+function TabBarPropsSync(props: TabBarProps) {
+  const setTabBarProps = useSetTabBarProps();
+  const index = props.state.index;
+  const routeKey = props.state.routes[index]?.key;
+
+  useLayoutEffect(() => {
+    setTabBarProps(props);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on tab identity only
+  }, [index, routeKey, setTabBarProps]);
+
+  useLayoutEffect(() => {
+    return () => setTabBarProps(null);
+  }, [setTabBarProps]);
+
+  return null;
+}
 
 export default function TabLayout() {
-  const theme = useTheme();
-
   return (
-    <NativeTabs
-      backgroundColor={theme.background}
-      tintColor={Brand.accent}
-      iconColor={{ default: theme.textSecondary, selected: Brand.accent }}
-      labelStyle={{
-        default: { color: theme.textSecondary, fontFamily: "Ubuntu_500Medium" },
-        selected: { color: Brand.accent, fontFamily: "Ubuntu_700Bold" },
+    <Tabs
+      tabBar={(props) => <TabBarPropsSync {...props} />}
+      screenOptions={{
+        headerShown: false,
+        animation: 'none',
       }}
-      badgeBackgroundColor={Brand.accent}
-      shadowColor={theme.backgroundElement}
-      indicatorColor={theme.backgroundSelected}
-      rippleColor={theme.backgroundElement}
     >
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{ default: "house", selected: "house.fill" }}
-          md={{ default: "home", selected: "home_filled" }}
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="build">
-        <NativeTabs.Trigger.Label>Build</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require("@/assets/images/tabIcons/dumbbell.png")}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="chat">
-        <NativeTabs.Trigger.Label>Chat</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{
-            default: "message",
-            selected: "message.fill",
-          }}
-          md="chat_bubble"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="diets">
-        <NativeTabs.Trigger.Label>Diets</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="fork.knife" md="restaurant" />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="profile">
-        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{
-            default: "person.crop.circle",
-            selected: "person.crop.circle.fill",
-          }}
-          md="person"
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+      {destinations.map(([name, title]) => (
+        <Tabs.Screen key={name} name={name} options={{ title }} />
+      ))}
+    </Tabs>
   );
 }

@@ -1,92 +1,93 @@
-import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import { useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, {
-  clamp,
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Bookmark, ChevronLeft } from 'lucide-react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useDockInset } from '@/components/navigation/constants';
+import { useTheme } from '@/hooks/use-theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getErrorMessage } from "@/api/errors";
-import { ScreenAppBar } from "@/components/screen-app-bar";
-import { TabScreen } from "@/components/tab-screen";
-import { ThemedText } from "@/components/themed-text";
-import RetryButton from "@/components/ui/RetryButton";
-import { BottomTabInset, Brand, Spacing } from "@/constants/theme";
-import { useColorScheme } from "@/hooks/use-color-scheme";
-import { useExercise } from "@/queries/exercises.queries";
+import { getErrorMessage } from '@/api/errors';
 
-import { ExerciseInfo } from "./ExerciseInfo";
-import { ExerciseReps } from "./ExerciseReps";
-import { StartStopButton } from "./StartStopButton";
+import { TabScreen } from '@/components/tab-screen';
+import { ThemedText } from '@/components/themed-text';
+import RetryButton from '@/components/ui/RetryButton';
+import { Brand, Spacing } from '@/constants/theme';
 
-// Keeps the last bit of scroll content clear of the floating Start button.
-const START_BUTTON_CLEARANCE = 76;
+import { useExercise, useToggleExerciseFavorite } from '@/queries/exercises.queries';
+
+import { ExerciseInfo } from './ExerciseInfo';
+import { ExerciseReps } from './ExerciseReps';
+import { StartStopButton } from './StartStopButton';
 
 export function ExerciseDetailScreen() {
-  const colorScheme = useColorScheme();
+  const theme = useTheme();
+  const router = useRouter();
+  const toggle = useToggleExerciseFavorite();
+  const bottomInset = useDockInset() + 20;
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
 
-  const bottomInset = Spacing.four + insets.bottom + START_BUTTON_CLEARANCE;
+  const [activeTab, setActiveTab] = useState<'info' | 'history'>('info');
 
-  // Start button can be dragged anywhere inside the content area. Translation
-  // is clamped so the button's layout origin never leaves [EDGE, 0]: up/left
-  // only, since it rests in the bottom-right corner.
-  const origin = useSharedValue({ x: 0, y: 0 });
-  const offset = useSharedValue({ x: 0, y: 0 });
-  const start = useSharedValue({ x: 0, y: 0 });
-  const drag = Gesture.Pan()
-    .minDistance(8)
-    .onStart(() => {
-      start.value = offset.value;
-    })
-    .onUpdate(({ translationX, translationY }) => {
-      offset.value = {
-        x: clamp(start.value.x + translationX, Spacing.four - origin.value.x, 0),
-        y: clamp(start.value.y + translationY, Spacing.four - origin.value.y, 0),
-      };
-    });
-  const dragStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: offset.value.x },
-      { translateY: offset.value.y },
-    ],
-  }));
-
-  const [activeTab, setActiveTab] = useState<"info" | "history">("info");
-
-  const {
-    data: exercise,
-    isLoading,
-    isError,
-    error,
-    refetch,
-  } = useExercise(id);
+  const { data: exercise, isLoading, isError, error, refetch } = useExercise(id);
 
   return (
     <TabScreen
       appBar={false}
       header={
-        <>
-          <ScreenAppBar title={exercise?.name ?? "Exercise"} />
-          <View style={styles.segmentedRow}>
-            <SegmentedControl
-              values={["Info", "History"]}
-              selectedIndex={activeTab === "info" ? 0 : 1}
-              onValueChange={(value) =>
-                setActiveTab(value === "Info" ? "info" : "history")
+        <View style={{ paddingTop: insets.top }}>
+          <View style={styles.header}>
+            <Pressable
+              style={styles.icon}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            >
+              <ChevronLeft size={26} color={theme.text} />
+            </Pressable>
+            <ThemedText fontWeight="700" numberOfLines={2} style={styles.title}>
+              {exercise?.name ?? 'Exercise'}
+            </ThemedText>
+            <Pressable
+              style={styles.icon}
+              accessibilityRole="button"
+              accessibilityLabel={
+                exercise?.isFavorite ? 'Remove from favourites' : 'Add to favourites'
               }
-              tintColor={Brand.accent}
-              appearance={colorScheme}
-              style={styles.segmentedControl}
-            />
+              accessibilityState={{ selected: exercise?.isFavorite }}
+              disabled={!exercise || toggle.isPending}
+              onPress={() => exercise && toggle.mutate(exercise)}
+            >
+              <Bookmark
+                size={23}
+                color={exercise?.isFavorite ? Brand.accent : theme.text}
+                fill={exercise?.isFavorite ? Brand.accent : 'transparent'}
+              />
+            </Pressable>
           </View>
-        </>
+          <View style={[styles.tabs, { borderColor: theme.backgroundSelected }]}>
+            {(['info', 'history'] as const).map((tab) => (
+              <Pressable
+                key={tab}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeTab === tab }}
+                onPress={() => setActiveTab(tab)}
+                style={[
+                  styles.tab,
+                  { borderColor: activeTab === tab ? Brand.accent : 'transparent' },
+                ]}
+              >
+                <ThemedText
+                  fontWeight="700"
+                  themeColor={activeTab === tab ? 'text' : 'textSecondary'}
+                >
+                  {tab === 'info' ? 'Info' : 'History'}
+                </ThemedText>
+              </Pressable>
+            ))}
+          </View>
+        </View>
       }
       contentStyle={styles.content}
     >
@@ -102,17 +103,14 @@ export function ExerciseDetailScreen() {
             Couldn’t load exercise
           </ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.stateBody}>
-            {getErrorMessage(error, "Check your connection and try again.")}
+            {getErrorMessage(error, 'Check your connection and try again.')}
           </ThemedText>
-          <RetryButton
-            onPress={() => void refetch()}
-            style={styles.stateButton}
-          />
+          <RetryButton onPress={() => void refetch()} style={styles.stateButton} />
         </View>
       ) : null}
 
       {!isLoading && !isError && exercise ? (
-        activeTab === "info" ? (
+        activeTab === 'info' ? (
           <ScrollView
             contentContainerStyle={[styles.scroll, { paddingBottom: bottomInset }]}
             showsVerticalScrollIndicator={false}
@@ -120,28 +118,13 @@ export function ExerciseDetailScreen() {
             <ExerciseInfo exercise={exercise} />
           </ScrollView>
         ) : (
-          <ExerciseReps exerciseId={id} bottomInset={bottomInset} />
+          <>
+            <View style={styles.historyAction}>
+              <StartStopButton exercise={exercise} />
+            </View>
+            <ExerciseReps exerciseId={id} bottomInset={bottomInset} />
+          </>
         )
-      ) : null}
-
-      {!isLoading && !isError && exercise ? (
-        <GestureDetector gesture={drag}>
-          <Animated.View
-            onLayout={({ nativeEvent }) => {
-              origin.value = { x: nativeEvent.layout.x, y: nativeEvent.layout.y };
-            }}
-            style={[
-              styles.startButtonWrap,
-              // Resting spot matches GlobalTimerBar's offset — this screen has
-              // no tab bar to clear, but pressing Start hands off to that
-              // globally-mounted bar, so undragged the two line up exactly.
-              { bottom: insets.bottom + BottomTabInset + Spacing.three },
-              dragStyle,
-            ]}
-          >
-            <StartStopButton exercise={exercise} />
-          </Animated.View>
-        </GestureDetector>
       ) : null}
     </TabScreen>
   );
@@ -152,39 +135,40 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   scroll: {
-    gap: Spacing.four,
-    padding: Spacing.four,
+    gap: 16,
+    padding: 20,
+    paddingTop: 16,
   },
   centered: {
-    alignItems: "center",
+    alignItems: 'center',
     flex: 1,
     gap: Spacing.three,
-    justifyContent: "center",
+    justifyContent: 'center',
     padding: Spacing.four,
   },
   stateTitle: {
     fontSize: 20,
     lineHeight: 26,
-    textAlign: "center",
+    textAlign: 'center',
   },
   stateBody: {
     fontSize: 15,
     lineHeight: 22,
-    textAlign: "center",
+    textAlign: 'center',
   },
   stateButton: {
     marginTop: Spacing.two,
   },
-  startButtonWrap: {
-    position: "absolute",
-    right: Spacing.four,
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, minHeight: 48 },
+  icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, fontSize: 23, lineHeight: 28, letterSpacing: -0.7, textAlign: 'center' },
+  tabs: { flexDirection: 'row', marginHorizontal: 20, borderBottomWidth: 1 },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 50,
+    borderBottomWidth: 3,
   },
-  segmentedRow: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  segmentedControl: {
-    width: "100%",
-    height: 36,
-  },
+  historyAction: { paddingHorizontal: 20, paddingTop: 8 },
 });

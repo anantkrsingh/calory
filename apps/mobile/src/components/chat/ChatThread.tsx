@@ -16,7 +16,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -25,10 +25,7 @@ import {
   isApiError,
   isOutOfCreditsError,
 } from "@/api/errors";
-import {
-  ANDROID_TAB_BAR_HEIGHT,
-  ANDROID_TAB_BAR_MARGIN_BOTTOM,
-} from "@/components/android-tabbar/constants";
+import { useDockInset } from "@/components/navigation/constants";
 import { BotAvatar } from "@/components/chat/BotAvatar";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { MessageBubble } from "@/components/chat/MessageBubble";
@@ -74,7 +71,7 @@ function nextErrorMessageId(): string {
 }
 
 export function ChatThread({ conversationId, onNotFound }: ChatThreadProps) {
-  const insets = useSafeAreaInsets();
+  const bottomClearance = useDockInset();
   const theme = useTheme();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, error } = useChatDetail(conversationId);
@@ -388,11 +385,6 @@ export function ChatThread({ conversationId, onNotFound }: ChatThreadProps) {
       </View>
     );
   }, [isLoading, sendSuggestion, sending]);
-
-  const bottomClearance =
-    Platform.OS === "android"
-      ? insets.bottom + ANDROID_TAB_BAR_HEIGHT + ANDROID_TAB_BAR_MARGIN_BOTTOM
-      : insets.bottom;
 
   const composerBarSpacing = {
     paddingBottom: Spacing.two + bottomClearance,

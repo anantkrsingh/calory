@@ -1,10 +1,18 @@
-import type { ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import Svg, { Circle, G } from "react-native-svg";
+import { useEffect, type ReactNode } from 'react';
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Svg, { Circle, G } from 'react-native-svg';
 
-import { ThemedText } from "@/components/themed-text";
-import { Brand } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+import { Brand } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 type CircularProgressRingProps = {
   value: number;
@@ -12,7 +20,9 @@ type CircularProgressRingProps = {
   size?: number;
   strokeWidth?: number;
   style?: StyleProp<ViewStyle>;
-  unit?: string;
+  color?: string;
+  animate?: boolean;
+  onReset?: () => void;
   /** Rendered centered inside the ring, e.g. a Flame or Footprints icon. */
   icon?: ReactNode;
 };
@@ -23,19 +33,34 @@ export function CircularProgressRing({
   size = 108,
   strokeWidth = 16,
   style,
-  unit = "kcal",
+  color = Brand.accent,
+  animate = false,
+  onReset,
   icon,
 }: CircularProgressRingProps) {
   const theme = useTheme();
   const progress = target > 0 ? Math.min(Math.max(value / target, 0), 1) : 0;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - progress);
+  const fill = useSharedValue(animate ? 0 : progress);
+  useEffect(() => {
+    if (!animate) return;
+    if (onReset) {
+      fill.set(
+        withTiming(0, { duration: 220, easing: Easing.out(Easing.quad) }, (finished) => {
+          if (finished) runOnJS(onReset)();
+        }),
+      );
+    } else {
+      fill.set(withTiming(progress, { duration: 420, easing: Easing.out(Easing.cubic) }));
+    }
+  }, [animate, fill, onReset, progress]);
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * (1 - fill.get()),
+    opacity: fill.get() > 0 ? 1 : 0,
+  }));
+  const ProgressCircle = animate ? AnimatedCircle : Circle;
   const center = size / 2;
-
-  const label = unit
-    ? `${Math.round(value)} / ${Math.round(target)} ${unit}`
-    : `${Math.round(value)} / ${Math.round(target)}`;
 
   return (
     <View style={[styles.container, style]}>
@@ -50,16 +75,18 @@ export function CircularProgressRing({
             fill="none"
           />
           <G rotation={-90} origin={`${center}, ${center}`}>
-            <Circle
+            <ProgressCircle
               cx={center}
               cy={center}
               r={radius}
-              stroke={Brand.accent}
+              stroke={color}
               strokeWidth={strokeWidth}
               fill="none"
               strokeLinecap="round"
               strokeDasharray={`${circumference} ${circumference}`}
-              strokeDashoffset={strokeDashoffset}
+              {...(animate
+                ? { animatedProps }
+                : { strokeDashoffset: circumference * (1 - progress) })}
             />
           </G>
         </Svg>
@@ -70,37 +97,21 @@ export function CircularProgressRing({
           </View>
         ) : null}
       </View>
-
-      {/* Below the ring, not crammed inside it — the ring's own diameter was
-          too narrow for this text at any reasonable font size. */}
-      <ThemedText
-        type="small"
-        fontWeight="500"
-        numberOfLines={1}
-        style={styles.fraction}>
-        {label}
-      </ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: "center",
+    alignItems: 'center',
   },
   iconOverlay: {
-    position: "absolute",
+    position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  fraction: {
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: 8,
-    textAlign: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

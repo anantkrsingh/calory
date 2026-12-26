@@ -15,7 +15,7 @@ interface PendingLog {
 }
 
 interface ExerciseTimerState {
-  /** Set while a set is being timed — drives the floating bar in `(app)/_layout`,
+  /** Set while a set is being timed — drives the attached timer in `(app)/_layout`,
    * visible over every screen, not just the one Start was pressed from. */
   exercise: Exercise | null;
   /** Epoch ms. */

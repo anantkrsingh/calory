@@ -39,7 +39,7 @@ function formatElapsed(totalSeconds: number): string {
 
 /**
  * Mounted once, globally (alongside `GlobalTimerBar`) — not per-screen —
- * since Stop can happen from anywhere the floating bar is visible, not just
+ * since Stop can happen from anywhere the attached timer is visible, not just
  * the screen Start was pressed from. Presents itself reactively whenever the
  * exercise-timer store gets a `pendingLog` (set by `stop()`), rather than
  * being driven by an imperative ref from whichever screen is on top.

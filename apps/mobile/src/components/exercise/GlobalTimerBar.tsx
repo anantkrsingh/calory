@@ -1,202 +1,117 @@
-import { Square } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from 'react-native-reanimated';
-
+import { useRouter, usePathname } from 'expo-router';
+import { Clock, Square } from 'lucide-react-native';
+import { useState, useEffect } from 'react';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, Brand, Pressed, Spacing } from '@/constants/theme';
+import { CircularProgressRing } from '@/components/ui/CircularProgressRing';
+import { TIMER_HEIGHT } from '@/components/navigation/constants';
+import { Brand, Pressed } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { todayIsoDate } from '@/lib/date';
+import { useTodayRoutine } from '@/queries/workout-routines.queries';
 import { useExerciseTimerStore } from '@/stores/exercise-timer.store';
 
-const PILL_HEIGHT = 52;
-const CHIP_INSET = Spacing.two;
-const TIMER_SLOT_WIDTH = 97;
-const EXPAND_DURATION_MS = 280;
-const TIMER_TEXT_FADE_MS = 160;
-const EASE_OUT = Easing.out(Easing.cubic);
-const TICK_MS = 250;
-
-function formatElapsed(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+function formatTime(seconds: number) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-/**
- * Floats above every screen in the authenticated app (mounted once in
- * `(app)/_layout`, not the exercise detail screen) whenever the exercise-timer
- * store has a set in progress — so the timer and Stop control survive
- * navigating away from the exercise it was started on. Stop hands off to
- * `LogSetSheet` (also global), which is what actually saves the set.
- */
 export function GlobalTimerBar() {
-  const exercise = useExerciseTimerStore((state) => state.exercise);
-  const startedAt = useExerciseTimerStore((state) => state.startedAt);
-  const stop = useExerciseTimerStore((state) => state.stop);
-  const insets = useSafeAreaInsets();
-
-  if (!exercise || !startedAt) return null;
-
-  return (
-    <TimerPill
-      key={startedAt}
-      exerciseName={exercise.name}
-      startedAt={startedAt}
-      onStop={stop}
-      bottomInset={insets.bottom}
-    />
+  const router = useRouter();
+  const pathname = usePathname();
+  const exercise = useExerciseTimerStore((s) => s.exercise);
+  const startedAt = useExerciseTimerStore((s) => s.startedAt);
+  const stop = useExerciseTimerStore((s) => s.stop);
+  const { data } = useTodayRoutine(todayIsoDate());
+  const plan = data?.exercises.find((e) => e.exerciseId === exercise?.id && !e.isCompleted);
+  const target = plan?.durationSec ?? 0;
+  const [elapsed, setElapsed] = useState(() =>
+    startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0,
   );
-}
-
-/** Keyed by `startedAt` in the parent so each run gets a fresh mount — and
- * therefore its own expand animation and its own ticking interval. */
-function TimerPill({
-  exerciseName,
-  startedAt,
-  onStop,
-  bottomInset,
-}: {
-  exerciseName: string;
-  startedAt: number;
-  onStop: () => void;
-  bottomInset: number;
-}) {
-  const [elapsedSec, setElapsedSec] = useState(() =>
-    Math.floor((Date.now() - startedAt) / 1000),
-  );
-  // Starts at 0 on every fresh mount, so this bar appears already sized like
-  // the local Start pill it replaced (same container/chip dimensions, same
-  // position — see ExerciseDetailScreen's matching bottom offset) and then
-  // plays the same expand-to-reveal-the-timer animation that pill used to.
-  const expand = useSharedValue(0);
-  const timerTextOpacity = useSharedValue(0);
-
+  const theme = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 370;
   useEffect(() => {
-    expand.value = withTiming(1, {
-      duration: EXPAND_DURATION_MS,
-      easing: EASE_OUT,
-    });
-    timerTextOpacity.value = withDelay(
-      EXPAND_DURATION_MS,
-      withTiming(1, { duration: TIMER_TEXT_FADE_MS, easing: EASE_OUT }),
+    if (!startedAt) return;
+    const id = setInterval(
+      () => setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000))),
+      250,
     );
-
-    const interval = setInterval(() => {
-      setElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
-    }, TICK_MS);
-
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearInterval(id);
   }, [startedAt]);
-
-  const timerSlotStyle = useAnimatedStyle(() => ({
-    width: expand.value * TIMER_SLOT_WIDTH,
-    marginRight: expand.value * Spacing.three,
-  }));
-
-  const timerTextStyle = useAnimatedStyle(() => ({
-    opacity: timerTextOpacity.value,
-  }));
-
+  if (!exercise) return null;
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.wrap, { bottom: bottomInset + BottomTabInset + Spacing.three }]}>
-      <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Stop ${exerciseName}`}
-          hitSlop={8}
-          onPress={onStop}
-          style={({ pressed }) => [styles.shadowWrap, pressed && Pressed]}>
-          <View style={styles.container}>
-            <Animated.View
-              style={[styles.timerSlot, timerSlotStyle]}
-              pointerEvents="none">
-              <Animated.View style={timerTextStyle}>
-                <ThemedText fontWeight="700" style={styles.timerText}>
-                  {formatElapsed(elapsedSec)}
-                </ThemedText>
-              </Animated.View>
-            </Animated.View>
-
-            <View style={styles.buttonChip}>
-              <Square color="#FFFFFF" size={18} fill="#FFFFFF" strokeWidth={2} />
-              <ThemedText fontWeight="700" style={styles.buttonLabel}>
-                Stop
-              </ThemedText>
-            </View>
-          </View>
-        </Pressable>
+    <View style={[styles.bar, { borderColor: theme.border }, compact && styles.compact]}>
+      <CircularProgressRing
+        value={target ? elapsed : elapsed % 60}
+        target={target || 60}
+        size={compact ? 36 : 44}
+        strokeWidth={4}
+        color={Brand.teal}
+        icon={<Clock color={theme.text} size={20} />}
+      />
+      <Pressable
+        style={styles.copy}
+        accessibilityRole="button"
+        accessibilityLabel={'View ' + exercise.name}
+        disabled={pathname === '/exercise/' + exercise.id}
+        onPress={() =>
+          router.navigate({ pathname: '/exercise/[id]', params: { id: exercise.id } })
+        }
+      >
+        <ThemedText fontWeight="700" numberOfLines={1} style={styles.name}>
+          {exercise.name}
+        </ThemedText>
+        <ThemedText type="small" numberOfLines={1} themeColor="textSecondary">
+          {plan ? 'Set ' + (plan.completedSets + 1) + ' of ' + plan.sets : 'In progress'}
+        </ThemedText>
+      </Pressable>
+      <View style={compact ? styles.stacked : styles.time}>
+        <ThemedText maxFontSizeMultiplier={1.2} fontWeight="700" style={styles.elapsed}>
+          {formatTime(elapsed)}
+        </ThemedText>
+        {target > 0 ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            / {formatTime(target)}
+          </ThemedText>
+        ) : null}
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={'Stop ' + exercise.name}
+        onPress={stop}
+        style={({ pressed }) => [styles.stop, pressed && Pressed]}
+      >
+        <Square size={14} color={Brand.ctaOutline} fill={Brand.ctaOutline} />
+        <ThemedText fontWeight="700" maxFontSizeMultiplier={1.2} style={styles.label}>
+          Stop
+        </ThemedText>
+      </Pressable>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
-  wrap: {
-    left: 0,
-    paddingHorizontal: Spacing.four,
-    position: 'absolute',
-    right: 0,
-  },
-  row: {
-    alignItems: 'center',
+  bar: {
+    height: TIMER_HEIGHT,
+    marginHorizontal: 20,
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-  },
-  shadowWrap: {
-    borderRadius: 999,
-    elevation: 4,
-    height: PILL_HEIGHT + CHIP_INSET * 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-  },
-  container: {
     alignItems: 'center',
-    backgroundColor: Brand.ctaOutline,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-    borderCurve: 'continuous',
-    borderRadius: 999,
-    borderWidth: 1,
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  compact: { marginHorizontal: 10, gap: 8 },
+  copy: { flex: 1 },
+  name: { fontSize: 17, lineHeight: 22 },
+  time: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
+  stacked: { alignItems: 'center' },
+  elapsed: { fontSize: 25, lineHeight: 30, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  stop: {
+    minHeight: 44,
+    paddingHorizontal: 15,
+    borderRadius: 24,
+    backgroundColor: Brand.accent,
     flexDirection: 'row',
-    height: '100%',
-    overflow: 'hidden',
-    padding: CHIP_INSET,
-  },
-  timerSlot: {
     alignItems: 'center',
-    height: PILL_HEIGHT,
-    justifyContent: 'center',
-    overflow: 'hidden',
+    gap: 6,
   },
-  timerText: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontVariant: ['tabular-nums'],
-  },
-  buttonChip: {
-    alignItems: 'center',
-    backgroundColor: Brand.ink,
-    borderCurve: 'continuous',
-    borderRadius: 999,
-    flexDirection: 'row',
-    gap: Spacing.two,
-    height: PILL_HEIGHT,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.five,
-  },
-  buttonLabel: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    lineHeight: 20,
-  },
+  label: { color: Brand.ctaOutline },
 });

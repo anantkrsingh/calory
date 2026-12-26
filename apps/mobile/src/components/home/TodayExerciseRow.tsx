@@ -1,6 +1,6 @@
 import type { TodayRoutineExercise } from '@fitness/types';
 import { Image } from 'expo-image';
-import { Check, ChevronRight, Dumbbell, Flame, Info } from 'lucide-react-native';
+import { Check, ChevronRight, Dumbbell, Info } from 'lucide-react-native';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -27,7 +27,7 @@ function TodayExerciseRowComponent({
   onShowCitations,
 }: TodayExerciseRowProps) {
   const theme = useTheme();
-  const { isCompleted, completedSets, sets, thumbnail, estimatedCalories } = exercise;
+  const { isCompleted, completedSets, sets, thumbnail } = exercise;
   const inProgress = !isCompleted && completedSets > 0;
   const hasCitations = exercise.citations.length > 0;
 
@@ -39,10 +39,11 @@ function TodayExerciseRowComponent({
       onPress={() => onPress(exercise)}
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: theme.surface, borderColor: theme.border },
+        { borderColor: theme.border },
         isCompleted && styles.completedRow,
         pressed && Pressed,
-      ]}>
+      ]}
+    >
       <View style={styles.badgeWrap}>
         {isCompleted ? (
           <View style={[styles.badge, { backgroundColor: Brand.accent }]}>
@@ -58,8 +59,7 @@ function TodayExerciseRowComponent({
             transition={150}
           />
         ) : (
-          <View
-            style={[styles.badge, { backgroundColor: 'rgba(239, 90, 36, 0.12)' }]}>
+          <View style={[styles.badge, { backgroundColor: 'rgba(239, 90, 36, 0.12)' }]}>
             <Dumbbell color={Brand.accent} size={18} strokeWidth={2} />
           </View>
         )}
@@ -70,7 +70,8 @@ function TodayExerciseRowComponent({
           <ThemedText
             fontWeight="700"
             numberOfLines={1}
-            style={[styles.name, isCompleted && { textDecorationLine: 'line-through' }]}>
+            style={[styles.name, isCompleted && { textDecorationLine: 'line-through' }]}
+          >
             {exercise.exerciseName}
           </ThemedText>
           {hasCitations ? (
@@ -85,7 +86,8 @@ function TodayExerciseRowComponent({
                   backgroundColor: theme.backgroundElement,
                   opacity: pressed ? Pressed.opacity : 1,
                 },
-              ]}>
+              ]}
+            >
               <Info color={theme.textSecondary} size={12} strokeWidth={2.4} />
             </Pressable>
           ) : null}
@@ -97,14 +99,6 @@ function TodayExerciseRowComponent({
               ? `${completedSets}/${sets} sets done`
               : formatPrescription(exercise)}
         </ThemedText>
-        {estimatedCalories > 0 ? (
-          <View style={styles.caloriesRow}>
-            <Flame color={Brand.accent} size={12} strokeWidth={2.2} />
-            <ThemedText themeColor="textSecondary" style={styles.caloriesText}>
-              {estimatedCalories} kcal
-            </ThemedText>
-          </View>
-        ) : null}
       </View>
 
       <ChevronRight color={theme.textSecondary} size={18} />
@@ -117,13 +111,10 @@ export const TodayExerciseRow = memo(TodayExerciseRowComponent);
 const styles = StyleSheet.create({
   row: {
     alignItems: 'center',
-    borderCurve: 'continuous',
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth || 1,
+    borderBottomWidth: StyleSheet.hairlineWidth || 1,
     flexDirection: 'row',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
+    gap: Spacing.two,
+    paddingVertical: 9,
   },
   completedRow: {
     opacity: 0.55,
@@ -172,14 +163,5 @@ const styles = StyleSheet.create({
   meta: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  caloriesRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 4,
-  },
-  caloriesText: {
-    fontSize: 12,
-    lineHeight: 16,
   },
 });

@@ -39,6 +39,7 @@ import {
   View,
 } from "react-native";
 
+import { useDockInset } from "@/components/navigation/constants";
 import { getErrorMessage } from "@/api/errors";
 import { TabScreen } from "@/components/tab-screen";
 import { ScreenAppBar } from "@/components/screen-app-bar";
@@ -53,7 +54,7 @@ import { CitationsSheet, type CitationsSheetRef } from "@/components/ui/Citation
 import { PROFILE_CITATIONS, PROFILE_CITATIONS_DESCRIPTION } from "@/constants/citations";
 import Chip from "@/components/ui/Chip";
 import PrimaryButton from "@/components/ui/PrimaryButton";
-import { BottomTabInset, Brand, Pressed, Spacing } from "@/constants/theme";
+import { Brand, Pressed, Spacing } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTheme } from "@/hooks/use-theme";
 import { displayNameOf, initialsOf } from "@/lib/user";
@@ -123,6 +124,7 @@ const LEGAL_MENU_ITEMS: MenuItem[] = [
 ];
 
 export default function ProfileScreen() {
+  const dockInset = useDockInset();
   const router = useRouter();
   const theme = useTheme();
   const user = useAuthStore(selectUser);
@@ -250,7 +252,7 @@ export default function ProfileScreen() {
     >
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockInset + 24 }]}
       >
         <View style={[cardStyle, styles.userCard]}>
           <View style={[styles.avatar, { backgroundColor: Brand.accent }]}>
@@ -547,7 +549,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     gap: Spacing.three,
     marginTop: Spacing.four,
-    paddingBottom: BottomTabInset + 60,
   },
   card: {
     borderRadius: 16,

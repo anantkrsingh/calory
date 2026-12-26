@@ -1,46 +1,45 @@
-import { DEFAULT_DAILY_STEPS_GOAL } from "@/constants/app";
-import type { TodayRoutineExercise } from "@fitness/types";
-import { useRouter } from "expo-router";
-import { Bell, Flame, Footprints } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DEFAULT_DAILY_STEPS_GOAL } from '@/constants/app';
+import type { TodayRoutineExercise } from '@fitness/types';
+import { useRouter } from 'expo-router';
+import { Bell, ChevronDown, Footprints } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TabScreen } from "@/components/tab-screen";
-import { ThemedText } from "@/components/themed-text";
-import { CitationsSheet, type CitationsSheetRef } from "@/components/ui/CitationsSheet";
-import { CircularProgressRing } from "@/components/ui/CircularProgressRing";
-import { DaySummarySkeleton } from "@/components/home/DaySummarySkeleton";
-import {
-  NamePromptSheet,
-  type NamePromptSheetRef,
-} from "@/components/home/NamePromptSheet";
-import { RoutineGeneratingCard } from "@/components/home/RoutineGeneratingCard";
-import { TodayExerciseRow } from "@/components/home/TodayExerciseRow";
-import { WeekCaloriesStrip } from "@/components/home/WeekCaloriesStrip";
+import { useDockInset } from '@/components/navigation/constants';
+import { TabScreen } from '@/components/tab-screen';
+import { ThemedText } from '@/components/themed-text';
+import { CitationsSheet, type CitationsSheetRef } from '@/components/ui/CitationsSheet';
+import { DaySummary } from '@/components/home/DaySummary';
+import { useExerciseTimerStore } from '@/stores/exercise-timer.store';
+import { useTheme } from '@/hooks/use-theme';
+import { DayProgress } from '@/components/home/DayProgress';
+import { NamePromptSheet, type NamePromptSheetRef } from '@/components/home/NamePromptSheet';
+import { RoutineGeneratingCard } from '@/components/home/RoutineGeneratingCard';
+import { TodayExerciseRow } from '@/components/home/TodayExerciseRow';
+import { WeekCaloriesStrip } from '@/components/home/WeekCaloriesStrip';
 import {
   WeekProgressSheet,
   type WeekProgressSheetRef,
-} from "@/components/home/WeekProgressSheet";
-import { ErrorState } from "@/components/ui/ErrorState";
-import { PermissionRationaleModal } from "@/components/ui/PermissionRationaleModal";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { Brand, BottomTabInset, Spacing } from "@/constants/theme";
-import { useRegisterPushNotifications } from "@/hooks/use-register-push-notifications";
-import { useStepsTracker } from "@/hooks/use-steps-tracker";
-import { currentWeekDates, todayIsoDate, weekdayName } from "@/lib/date";
-import { useTodayQuote } from "@/queries/quotes.queries";
-import { useTodayRoutine, useWeekCalories } from "@/queries/workout-routines.queries";
-import { selectUser, useAuthStore } from "@/stores/auth.store";
+} from '@/components/home/WeekProgressSheet';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { PermissionRationaleModal } from '@/components/ui/PermissionRationaleModal';
+import { Brand, Spacing } from '@/constants/theme';
+import { useRegisterPushNotifications } from '@/hooks/use-register-push-notifications';
+import { useStepsTracker } from '@/hooks/use-steps-tracker';
+import { currentWeekDates, todayIsoDate, weekdayName } from '@/lib/date';
+import { useTodayQuote } from '@/queries/quotes.queries';
+import { useTodayRoutine, useWeekCalories } from '@/queries/workout-routines.queries';
+import { selectUser, useAuthStore } from '@/stores/auth.store';
 
-const RING_SIZE = 96;
-const RING_STROKE = 12;
-const RING_ICON_SIZE = 26;
 const RECONCILE_REFETCH_DELAY_MS = 5000;
 const MAX_RECONCILE_REFETCHES = 4;
 
 export default function HomeScreen() {
+  const theme = useTheme();
+  const activeId = useExerciseTimerStore((s) => s.exercise?.id);
   const router = useRouter();
+  const dockInset = useDockInset();
   const insets = useSafeAreaInsets();
   const user = useAuthStore(selectUser);
   const weekProgressSheetRef = useRef<WeekProgressSheetRef>(null);
@@ -49,6 +48,18 @@ export default function HomeScreen() {
   const today = useState(todayIsoDate)[0];
   const weekDates = useState(currentWeekDates)[0];
   const [selectedDate, setSelectedDate] = useState(today);
+  const [resetDate, setResetDate] = useState<string | null>(null);
+  const selectDay = useCallback(
+    (date: string) => {
+      if (date === selectedDate) return;
+      setResetDate(date);
+      setSelectedDate(date);
+    },
+    [selectedDate],
+  );
+  const finishReset = useCallback(() => {
+    setResetDate((current) => (current === selectedDate ? null : current));
+  }, [selectedDate]);
   const isSelectedToday = selectedDate === today;
   const { data: quote, refetch: refetchQuote } = useTodayQuote();
   const {
@@ -62,7 +73,6 @@ export default function HomeScreen() {
     data: weekCalories,
     error: weekCaloriesError,
     isError: isWeekCaloriesError,
-    isLoading: isWeekCaloriesLoading,
     refetch: refetchWeekCalories,
   } = useWeekCalories(weekDates[0], weekDates[6]);
   const notificationPermissionPrompt = useRegisterPushNotifications();
@@ -76,7 +86,7 @@ export default function HomeScreen() {
   // Some social providers may not share a name for an account. If the profile
   // is still blank after onboarding, ask for it here.
   useEffect(() => {
-    const isAppleAccount = user?.authProviders?.includes("apple") ?? false;
+    const isAppleAccount = user?.authProviders?.includes('apple') ?? false;
     if (user && !isAppleAccount && !user.profile.displayName?.trim()) {
       namePromptSheetRef.current?.present();
     }
@@ -86,11 +96,7 @@ export default function HomeScreen() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await Promise.all([
-        refetchQuote(),
-        refetchRoutine(),
-        refetchWeekCalories(),
-      ]);
+      await Promise.all([refetchQuote(), refetchRoutine(), refetchWeekCalories()]);
     } finally {
       setRefreshing(false);
     }
@@ -101,7 +107,7 @@ export default function HomeScreen() {
   const burned = routine?.caloriesBurned ?? 0;
   const target = routine?.day?.targetCaloriesBurned ?? 0;
   const exercisesHeading = isSelectedToday
-    ? "Today’s Exercises"
+    ? 'Up next'
     : `${weekdayName(selectedDate)}’s Exercises`;
 
   // Finished exercises sink to the bottom, otherwise original order is kept.
@@ -112,10 +118,19 @@ export default function HomeScreen() {
       ),
     [routine?.exercises],
   );
+  const done = todaysExercises.filter((e) => e.isCompleted).length;
+  const visibleExercises = todaysExercises.filter(
+    (e) => !isSelectedToday || e.exerciseId !== activeId,
+  );
+  const remaining = visibleExercises.filter((e) => !e.isCompleted).length;
+  const dateLabel = new Date(selectedDate + 'T12:00:00').toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
   const isRoutineReconciling =
-    routine?.routineStatus === "active" &&
-    (!routine.day ||
-      (routine.day.status !== "rest" && routine.exercises.length === 0));
+    routine?.routineStatus === 'active' &&
+    (!routine.day || (routine.day.status !== 'rest' && routine.exercises.length === 0));
 
   useEffect(() => {
     if (!isRoutineReconciling) {
@@ -135,6 +150,7 @@ export default function HomeScreen() {
 
   // Treated as one data unit on screen — surface a single error/retry rather
   // than one per query, even though the two queries are independent.
+  const loadingDay = isRoutineLoading || isRoutineReconciling;
   const hasLoadError = isRoutineError || isWeekCaloriesError;
   const loadError = routineError ?? weekCaloriesError;
   const retryLoad = useCallback(() => {
@@ -145,7 +161,7 @@ export default function HomeScreen() {
   const openExercise = useCallback(
     (exercise: TodayRoutineExercise) => {
       router.push({
-        pathname: "/exercise/[id]",
+        pathname: '/exercise/[id]',
         params: { id: exercise.exerciseId },
       });
     },
@@ -157,13 +173,10 @@ export default function HomeScreen() {
   }, []);
 
   return (
-    <TabScreen contentStyle={styles.content}>
+    <TabScreen appBar={false} contentStyle={[styles.content, { paddingTop: insets.top }]}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: BottomTabInset + insets.bottom },
-        ]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockInset + 12 }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -174,16 +187,25 @@ export default function HomeScreen() {
             tintColor={Brand.accent}
             colors={[Brand.accent]}
           />
-        }>
-        {quote ? (
-          <View style={styles.quote}>
-            <ThemedText type="default" fontWeight="500" style={styles.text}>
-              {quote.quoteOfTheDay}
+        }
+      >
+        <View style={styles.heading}>
+          <ThemedText fontWeight="700" style={styles.title}>
+            {isSelectedToday ? 'Today' : weekdayName(selectedDate)}
+          </ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View weekly progress"
+            style={styles.date}
+            onPress={() => weekProgressSheetRef.current?.present()}
+          >
+            <ThemedText themeColor="textSecondary" fontWeight="400" style={styles.dateText}>
+              {dateLabel}
             </ThemedText>
-          </View>
-        ) : null}
-
-        {routine?.routineStatus === "generating" ? (
+            <ChevronDown size={18} color={theme.textSecondary} />
+          </Pressable>
+        </View>
+        {routine?.routineStatus === 'generating' ? (
           <RoutineGeneratingCard />
         ) : hasLoadError ? (
           <ErrorState
@@ -193,64 +215,36 @@ export default function HomeScreen() {
           />
         ) : (
           <>
-            {isWeekCaloriesLoading ? (
-              <Skeleton style={styles.weekStripSkeleton} />
-            ) : weekCalories ? (
-              <WeekCaloriesStrip
-                days={weekCalories}
-                today={today}
-                selectedDate={selectedDate}
-                onSelectDate={setSelectedDate}
-              />
-            ) : null}
+            <WeekCaloriesStrip
+              dates={weekDates}
+              today={today}
+              selectedDate={selectedDate}
+              onSelectDate={selectDay}
+            />
 
             <View style={styles.dayContent}>
-              {isRoutineLoading ? (
-                <DaySummarySkeleton />
-              ) : isRoutineReconciling ? (
-                <View style={styles.reconcilePanel}>
-                  <ActivityIndicator color={Brand.accent} />
-                  <ThemedText themeColor="textSecondary">
-                    Preparing today’s routine…
-                  </ThemedText>
-                </View>
-              ) : (
+              <View>
+                <DayProgress
+                  loading={loadingDay}
+                  steps={steps}
+                  goal={stepsGoal}
+                  resetting={resetDate !== null}
+                  onReset={finishReset}
+                />
+                {!loadingDay ? (
+                  <DaySummary
+                    steps={steps}
+                    goal={stepsGoal}
+                    burned={burned}
+                    target={target}
+                    done={done}
+                    total={todaysExercises.length}
+                  />
+                ) : null}
+              </View>
+              {!loadingDay ? (
                 <>
-                  <View style={styles.ringsRow}>
-                    <View style={styles.ringCard}>
-                      <CircularProgressRing
-                        value={steps}
-                        target={stepsGoal}
-                        unit="steps"
-                        size={RING_SIZE}
-                        strokeWidth={RING_STROKE}
-                        icon={
-                          <Footprints
-                            color={Brand.accent}
-                            size={RING_ICON_SIZE}
-                            strokeWidth={2}
-                          />
-                        }
-                      />
-                    </View>
-                    <View style={styles.ringCard}>
-                      <CircularProgressRing
-                        value={burned}
-                        target={target}
-                        size={RING_SIZE}
-                        strokeWidth={RING_STROKE}
-                        icon={
-                          <Flame
-                            color={Brand.accent}
-                            size={RING_ICON_SIZE}
-                            strokeWidth={2}
-                          />
-                        }
-                      />
-                    </View>
-                  </View>
-
-                  {routine?.day?.status === "rest" ? (
+                  {routine?.day?.status === 'rest' ? (
                     <View style={styles.section}>
                       <ThemedText fontWeight="700" style={styles.sectionTitle}>
                         {exercisesHeading}
@@ -261,13 +255,18 @@ export default function HomeScreen() {
                     </View>
                   ) : null}
 
-                  {todaysExercises.length > 0 ? (
+                  {visibleExercises.length > 0 ? (
                     <View style={styles.section}>
-                      <ThemedText fontWeight="700" style={styles.sectionTitle}>
-                        {exercisesHeading}
-                      </ThemedText>
+                      <View style={styles.heading}>
+                        <ThemedText fontWeight="700" style={styles.sectionTitle}>
+                          {remaining ? exercisesHeading : 'Completed'}
+                        </ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {remaining} left
+                        </ThemedText>
+                      </View>
                       <View style={styles.list}>
-                        {todaysExercises.map((exercise) => (
+                        {visibleExercises.map((exercise) => (
                           <TodayExerciseRow
                             key={exercise.exerciseId}
                             exercise={exercise}
@@ -279,17 +278,24 @@ export default function HomeScreen() {
                     </View>
                   ) : null}
                 </>
-              )}
+              ) : null}
             </View>
           </>
         )}
+        {quote &&
+        !loadingDay &&
+        !refreshing &&
+        !hasLoadError &&
+        routine?.routineStatus !== 'generating' ? (
+          <View style={styles.quote}>
+            <ThemedText type="default" fontWeight="500" style={styles.text}>
+              {quote.quoteOfTheDay}
+            </ThemedText>
+          </View>
+        ) : null}
       </ScrollView>
 
-      <WeekProgressSheet
-        ref={weekProgressSheetRef}
-        days={weekCalories ?? []}
-        today={today}
-      />
+      <WeekProgressSheet ref={weekProgressSheetRef} days={weekCalories ?? []} today={today} />
 
       <NamePromptSheet ref={namePromptSheetRef} />
       <CitationsSheet ref={citationsSheetRef} />
@@ -340,61 +346,49 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    alignItems: "flex-start",
-    gap: Spacing.four,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  weekStripSkeleton: {
-    alignSelf: "stretch",
-    borderRadius: 20,
-    height: 84,
-    width: "100%",
+    alignItems: 'flex-start',
+    gap: 16,
+    paddingHorizontal: 20,
+    paddingTop: 6,
   },
   quote: {
-    alignSelf: "stretch",
-    alignItems: "flex-start",
+    alignSelf: 'stretch',
+    alignItems: 'flex-start',
     gap: Spacing.one,
-    maxWidth: "90%",
+    maxWidth: '90%',
   },
   text: {
-    textAlign: "left",
+    textAlign: 'left',
     fontSize: 18,
     lineHeight: 26,
   },
   dayContent: {
-    alignSelf: "stretch",
+    alignSelf: 'stretch',
     gap: Spacing.four,
   },
-  ringsRow: {
-    alignSelf: "stretch",
-    flexDirection: "row",
-    gap: Spacing.three,
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    alignSelf: 'stretch',
   },
-  ringCard: {
-    alignItems: "center",
-    flex: 1,
-    padding: Spacing.three,
-  },
+  title: { fontSize: 34, lineHeight: 42, letterSpacing: -1.35, flexShrink: 1 },
+  date: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  dateText: { fontSize: 15 },
   section: {
-    alignSelf: "stretch",
+    alignSelf: 'stretch',
     gap: Spacing.two,
   },
   sectionTitle: {
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.6,
   },
   emptyBody: {
     fontSize: 14,
     lineHeight: 20,
   },
   list: {
-    gap: Spacing.two,
-  },
-  reconcilePanel: {
-    alignItems: "center",
-    gap: Spacing.three,
-    justifyContent: "center",
-    minHeight: 220,
+    gap: 0,
   },
 });

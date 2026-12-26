@@ -10,14 +10,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDockInset } from '@/components/navigation/constants';
 import { getErrorMessage } from '@/api/errors';
 import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import RetryButton from '@/components/ui/RetryButton';
-import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
+import { Brand, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { muscleGroupLabel } from '@/lib/muscle-groups';
 import { useExercisesByMuscle } from '@/queries/exercises.queries';
@@ -29,7 +29,7 @@ type ExerciseSection = { title: string; data: Exercise[] };
 export function BuildScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const dockInset = useDockInset();
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -157,7 +157,7 @@ export function BuildScreen() {
           stickySectionHeadersEnabled
           style={styles.list}
           contentContainerStyle={{
-            paddingBottom: BottomTabInset + insets.bottom,
+            paddingBottom: dockInset + 12,
           }}
           refreshing={isRefetching}
           onRefresh={() => void refetch()}

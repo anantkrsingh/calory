@@ -8,9 +8,7 @@ import {
 } from 'react';
 import type { Tabs } from 'expo-router';
 
-export type TabBarProps = Parameters<
-  NonNullable<ComponentProps<typeof Tabs>['tabBar']>
->[0];
+export type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 type TabBarPropsSetter = Dispatch<SetStateAction<TabBarProps | null>>;
 
@@ -23,9 +21,7 @@ export function TabBarPropsProvider({
   value: TabBarPropsSetter;
   children: ReactNode;
 }) {
-  return (
-    <TabBarPropsContext.Provider value={value}>{children}</TabBarPropsContext.Provider>
-  );
+  return <TabBarPropsContext.Provider value={value}>{children}</TabBarPropsContext.Provider>;
 }
 
 export function useSetTabBarProps(): TabBarPropsSetter {
