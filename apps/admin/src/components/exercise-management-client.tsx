@@ -26,6 +26,7 @@ import { useRef, useState } from "react";
 
 import { AdminDialog } from "@/components/admin-dialog";
 import { CustomDropdown } from "@/components/custom-dropdown";
+import { MultiSelectDropdown } from "@/components/multi-select-dropdown";
 import { apiRequest } from "@/lib/api-client";
 
 const MAX_GALLERY_IMAGES = 10;
@@ -229,18 +230,6 @@ export function ExerciseManagementClient({
     value: ExerciseLogFieldRequirement,
   ) => {
     setLogFields((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const toggleMuscle = (
-    muscle: string,
-    list: string[],
-    setList: (next: string[]) => void,
-  ) => {
-    if (list.includes(muscle)) {
-      setList(list.filter((m) => m !== muscle));
-    } else {
-      setList([...list, muscle]);
-    }
   };
 
   const handleThumbnailChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -628,58 +617,22 @@ export function ExerciseManagementClient({
                 </div>
               </div>
 
-              <div>
-                <label className="mb-2 block text-xs font-medium text-neutral-700">
-                  Primary muscles *
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {MUSCLE_OPTIONS.map((option) => {
-                    const selected = primaryMuscles.includes(option.value);
-                    return (
-                      <button
-                        key={`primary-${option.value}`} aria-pressed={selected}
-                        type="button"
-                        onClick={() =>
-                          toggleMuscle(option.value, primaryMuscles, setPrimaryMuscles)
-                        }
-                        className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                          selected
-                            ? "border-neutral-900 bg-neutral-900 text-white"
-                            : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-xs font-medium text-neutral-700">
-                  Secondary muscles
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {MUSCLE_OPTIONS.map((option) => {
-                    const selected = secondaryMuscles.includes(option.value);
-                    return (
-                      <button
-                        key={`secondary-${option.value}`} aria-pressed={selected}
-                        type="button"
-                        onClick={() =>
-                          toggleMuscle(option.value, secondaryMuscles, setSecondaryMuscles)
-                        }
-                        className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                          selected
-                            ? "border-neutral-900 bg-neutral-900 text-white"
-                            : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <MultiSelectDropdown
+                  label="Primary muscles"
+                  required
+                  options={MUSCLE_OPTIONS}
+                  value={primaryMuscles}
+                  onChange={setPrimaryMuscles}
+                  disabled={editorBusy}
+                />
+                <MultiSelectDropdown
+                  label="Secondary muscles"
+                  options={MUSCLE_OPTIONS}
+                  value={secondaryMuscles}
+                  onChange={setSecondaryMuscles}
+                  disabled={editorBusy}
+                />
               </div>
 
               <div>
