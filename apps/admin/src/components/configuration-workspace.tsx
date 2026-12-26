@@ -4,10 +4,9 @@ import { Pencil, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 
-/** Saved configuration is readable by default. Drafts only exist while editing. */
-export function ConfigurationWorkspace({ title, description, summary, renderEditor, editLabel = "Edit configuration", unavailable }: {
+/** Saved configuration is readable by default. The summary stays mounted underneath the modal editor; drafts only exist while editing. */
+export function ConfigurationWorkspace({ title, summary, renderEditor, editLabel = "Edit configuration", unavailable }: {
   title: string;
-  description: string;
   summary: ReactNode;
   renderEditor: (actions: { onCancel: () => void; onSaved: () => void }) => ReactNode;
   editLabel?: string;
@@ -20,32 +19,23 @@ export function ConfigurationWorkspace({ title, description, summary, renderEdit
   const close = (didSave = false) => {
     setEditing(false);
     setSaved(didSave);
-    // The heading stays mounted, so keyboard users return to the overview.
-    document.getElementById(headingId)?.focus();
     if (didSave) router.refresh();
   };
   return (
     <section className="min-w-0 space-y-4" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 tabIndex={-1} id={headingId} className="text-lg font-semibold text-neutral-900">{title}</h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-neutral-500">{description}</p>
+          <h2 id={headingId} className="text-lg font-semibold text-neutral-900">{title}</h2>
         </div>
-        {!editing && (
-          <button type="button" disabled={unavailable} onClick={() => { setSaved(false); setEditing(true); }} className="admin-primary-button">
+        <button type="button" disabled={unavailable} onClick={() => { setSaved(false); setEditing(true); }} className="admin-primary-button">
             <Pencil aria-hidden="true" size={16} />{editLabel}
-          </button>
-        )}
+        </button>
       </div>
       <div role="status" aria-live="polite">
         {saved && <p className="flex items-center gap-2 text-sm font-medium text-emerald-700"><ShieldCheck aria-hidden="true" size={17} />Changes saved.</p>}
       </div>
-      {editing ? (
-        <div className="space-y-3">
-          <p className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900">Editing configuration. Changes are not applied until you save.</p>
-          {renderEditor({ onCancel: () => close(), onSaved: () => close(true) })}
-        </div>
-      ) : summary}
+      {summary}
+      {editing && renderEditor({ onCancel: () => close(), onSaved: () => close(true) })}
     </section>
   );
 }

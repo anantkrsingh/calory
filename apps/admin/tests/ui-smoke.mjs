@@ -40,7 +40,7 @@ const server = createServer(async (req,res) => {
   else if(req.headers.authorization !== "Bearer ui-smoke-token") {res.writeHead(401,{"content-type":"application/json"});res.end(JSON.stringify({message:"Unauthorized"}));return;}
   else if (route === "/users/me") result=admin;
   else if (route === "/users") result=page([user]);
-  else if (route === "/subscriptions/admin/config") { if(method==="PUT"){premium=body;mutations.push({route,body});} result=premium; }
+  else if (route === "/subscriptions/admin/config") { if(method==="PUT"){await new Promise(resolve=>setTimeout(resolve,900));premium=body;mutations.push({route,body});} result=premium; }
   else if (route === "/chat-credits/admin/config") { if(method==="PUT"){credits=body;mutations.push({route,body});} result=credits; }
   else if (route === "/chat-credits/admin/revenuecat-offerings") result=offerings;
   else if (route === "/chat-credits/admin/purchases") result=page([]);
@@ -76,32 +76,68 @@ try {
   await tab.keyboard.press("Escape");
   assert.equal(await tab.getByRole("dialog").count(),0);
   async function go(path){await tab.goto(origin+path);await tab.locator("#admin-main").waitFor();}
+  async function openEditor(label) {
+    const trigger=tab.getByRole("button",{name:label,exact:true});
+    await trigger.click();
+    const dialog=tab.getByRole("dialog",{name:label,exact:true});
+    await dialog.waitFor();
+    assert.equal(await dialog.evaluate(e=>e.matches(":modal")),true,label+" must open a native modal");
+    assert.equal(await tab.locator("#admin-main input:not(dialog input), #admin-main textarea:not(dialog textarea)").count(),0);
+    return {dialog,trigger};
+  }
   await go("/premium");
+  assert.equal(await tab.getByText("What each subscription grants.",{exact:false}).count(),0);
+  assert.equal(await tab.getByText("Saved RevenueCat configuration and the benefits",{exact:false}).count(),0);
   assert.equal(await tab.locator("#admin-main input").count(),0,"saved premium must be read-only");
-  await tab.getByRole("button",{name:"Edit benefits"}).click();
-  await tab.getByLabel("Monthly plan tokens in thousands").fill("120");
-  await tab.getByRole("button",{name:"Save benefits"}).click();
+  const canceledPremium=await openEditor("Edit benefits");
+  await canceledPremium.dialog.getByLabel("Monthly plan tokens in thousands").fill("999");
+  // The underlying saved summary stays mounted while the modal is open.
+  assert.equal(await tab.locator("#admin-main :not(dialog *)").filter({hasText:/^100,000$/}).count()>0,true);
+  await tab.keyboard.press("Escape");
+  await canceledPremium.dialog.waitFor({state:"hidden"});
+  assert.equal(await canceledPremium.trigger.evaluate(e=>e===document.activeElement),true);
+  assert.equal(premium.packs[0].tokens,100000);
+  const premiumEditor=await openEditor("Edit benefits");
+  assert.equal(await premiumEditor.dialog.getByLabel("Monthly plan tokens in thousands").inputValue(),"100");
+  await premiumEditor.dialog.getByLabel("Monthly plan tokens in thousands").fill("120");
+  await premiumEditor.dialog.getByRole("button",{name:"Save benefits"}).click();
+  await premiumEditor.dialog.getByRole("button",{name:"Saving…",exact:true}).waitFor();
+  assert.equal(await premiumEditor.dialog.getByRole("button",{name:"Close dialog"}).isDisabled(),true);
+  await tab.keyboard.press("Escape");
+  assert.equal(await premiumEditor.dialog.isVisible(),true,"Escape cannot dismiss an in-flight save");
+  await premiumEditor.dialog.waitFor({state:"hidden"});
   await tab.getByText("120,000",{exact:true}).waitFor();
   assert.equal(premium.packs[0].tokens,120000);
   assert.equal(premium.packs[0].products[0].storeIdentifier,product.storeIdentifier);
   assert.equal(await tab.locator("#admin-main input").count(),0);
   await go("/chat-credits");
+  assert.equal(await tab.getByText("Token packs users can buy in chat",{exact:false}).count(),0);
   assert.equal(await tab.locator("#admin-main input").count(),0);
-  await tab.getByRole("button",{name:"Edit token packs"}).click();
-  await tab.getByLabel("Starter tokens credits").fill("15000");
-  await tab.getByRole("button",{name:"Cancel",exact:true}).click();
+  const canceledCredits=await openEditor("Edit token packs");
+  await canceledCredits.dialog.getByLabel("Starter tokens credits").fill("15000");
+  await canceledCredits.dialog.getByRole("button",{name:"Cancel",exact:true}).click();
+  await canceledCredits.dialog.waitFor({state:"hidden"});
   assert.equal(credits.packs[0].tokens,10000);
-  await tab.getByRole("button",{name:"Edit token packs"}).click();
-  await tab.getByLabel("Starter tokens credits").fill("12000");
-  await tab.getByRole("button",{name:"Save token packs"}).click();
+  const creditsEditor=await openEditor("Edit token packs");
+  await creditsEditor.dialog.getByLabel("Starter tokens credits").fill("12000");
+  await creditsEditor.dialog.getByRole("button",{name:"Save token packs"}).click();
+  await creditsEditor.dialog.waitFor({state:"hidden"});
   await tab.getByText("12,000",{exact:true}).waitFor();
   assert.equal(credits.packs[0].tokens,12000);
   await go("/settings");
   assert.equal(await tab.locator("#admin-main input").count(),0);
-  await tab.getByRole("button",{name:"Edit settings"}).click();
-  await tab.getByLabel("Free AI chats per user").fill("7");
-  await tab.getByRole("button",{name:"Save changes"}).click();
-  await tab.getByRole("button",{name:"Edit settings"}).waitFor();
+  const settingsEditor=await openEditor("Edit settings");
+  await settingsEditor.dialog.getByLabel("Free AI chats per user").fill("7");
+  await settingsEditor.dialog.getByRole("button",{name:"Configure",exact:true}).click();
+  const featureDialog=tab.getByRole("dialog",{name:"Configure AI feature"});
+  await featureDialog.waitFor();
+  await featureDialog.getByLabel("Prompt",{exact:true}).fill("Unsaved isolated prompt");
+  await tab.keyboard.press("Escape");
+  await featureDialog.waitFor({state:"hidden"});
+  assert.equal(await settingsEditor.dialog.isVisible(),true,"Esc must close only the topmost dialog");
+  assert.equal(await settingsEditor.dialog.getByLabel("Free AI chats per user").inputValue(),"7");
+  await settingsEditor.dialog.getByRole("button",{name:"Save changes"}).click();
+  await settingsEditor.dialog.waitFor({state:"hidden"});
   assert.equal(settings.freeChatsLimit,7);
   assert.equal(settings.calorieConfig.secondsPerSet,35);
   await go("/exercises");
@@ -121,10 +157,12 @@ try {
   assert.deepEqual(exercise.images,[tinyImage]);
   assert.equal(exercise.thumbnail,tinyImage);
   await go("/tickets");
+  assert.equal(await tab.getByText("Review user-submitted help requests",{exact:false}).count(),0);
   assert.equal(await tab.locator("#admin-main textarea").count(),0);
-  await tab.getByRole("button",{name:"Edit review"}).click();
-  await tab.getByLabel("Admin note").fill("Updated in isolated test");
-  await tab.getByRole("button",{name:"Save review"}).click();
+  const reviewEditor=await openEditor("Edit review");
+  await reviewEditor.dialog.getByLabel("Admin note").fill("Updated in isolated test");
+  await reviewEditor.dialog.getByRole("button",{name:"Save review"}).click();
+  await reviewEditor.dialog.waitFor({state:"hidden"});
   await tab.getByText("Updated in isolated test",{exact:true}).waitFor();
   assert.equal(ticket.adminNote,"Updated in isolated test");
   await go("/notifications");
@@ -139,10 +177,20 @@ try {
     const view=await tab.locator("#admin-main").evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,overflow:e.scrollWidth > e.clientWidth+1 ? Array.from(e.querySelectorAll("*")).filter(x=>x.getBoundingClientRect().right > e.getBoundingClientRect().right + 1 && !x.closest(".admin-table")).slice(0,6).map(x=>({tag:x.tagName,classes:x.className,text:x.textContent?.slice(0,60)})) : []}));
     assert.ok(view.scroll<=view.width+1,`Horizontal page overflow on ${route}: ${JSON.stringify(view)}`);
   }
+  for (const [route,label] of [["/premium","Edit benefits"],["/chat-credits","Edit token packs"],["/settings","Edit settings"],["/tickets","Edit review"]]) {
+    await go(route);
+    const {dialog,trigger}=await openEditor(label);
+    const bounds=await dialog.evaluate(e=>({x:e.getBoundingClientRect().x,right:e.getBoundingClientRect().right,width:e.clientWidth,scroll:e.scrollWidth,height:e.getBoundingClientRect().height,vw:innerWidth,vh:innerHeight}));
+    assert.ok(bounds.x>=0 && bounds.right<=bounds.vw && bounds.height<=bounds.vh && bounds.scroll<=bounds.width+1, "Mobile modal overflow: "+label+" "+JSON.stringify(bounds));
+    await dialog.getByRole("button",{name:"Close dialog",exact:true}).click();
+    await dialog.waitFor({state:"hidden"});
+    assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
+  }
   if (process.env.SMOKE_SCREENSHOT_DIR) {
     const out=process.env.SMOKE_SCREENSHOT_DIR;
     await tab.setViewportSize({width:1366,height:768});
     await go("/premium");await tab.screenshot({caret:"initial",path:out+"/premium.png"});
+    const {dialog}=await openEditor("Edit benefits");await tab.screenshot({caret:"initial",path:out+"/premium-modal.png"});await tab.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
     await go("/exercises");await tab.screenshot({caret:"initial",path:out+"/exercises.png"});
     await tab.getByRole("button",{name:"View",exact:true}).click();await tab.screenshot({caret:"initial",path:out+"/exercise-details.png"});
     await tab.keyboard.press("Escape");

@@ -20,14 +20,8 @@ export default async function PremiumPage() {
   ]);
 
   return (
-    <div className="admin-page space-y-8">
-      <div>
-        <h1 className="text-xl font-semibold text-neutral-900">Premium</h1>
-        <p className="text-sm text-neutral-500">
-          What each subscription grants. Tokens and diet generations refill every cap period
-          while the subscription is active; unused ones don’t carry over.
-        </p>
-      </div>
+    <div className="admin-page space-y-6">
+      <h1>Premium</h1>
       <PremiumConfigForm
         config={config}
         offerings={offeringsResult.offerings}

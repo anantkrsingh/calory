@@ -413,9 +413,9 @@ export function ExerciseManagementClient({
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-neutral-900">Exercises</h1>
-          <p className="text-sm text-neutral-500">{total} total in the catalogue</p>
+        <div className="flex items-center gap-3">
+          <h1>Exercises</h1>
+          <span className="admin-count">{total}<span className="sr-only"> total exercises</span></span>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <form method="get" className="flex min-w-0 flex-wrap gap-2">
