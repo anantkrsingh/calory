@@ -15,3 +15,5 @@ Use the scoped `.agents/skills/web-design-guidelines/SKILL.md` and `.agents/skil
 Use the locally vendored shadcn/ui components in `src/components/ui` for all reusable admin controls, cards, badges, tables, menus and dialogs. Table row actions use icon-only `TableAction` buttons/links with meaningful accessible names and hover/focus tooltips. Do not add text labels to action icons or recreate raw UI primitives.
 
 Settings is a read-only list of individual editable values: each AI feature, calorie override and free chat allowance has its own edit action and focused modal. Do not wrap unrelated settings in a single bulk-edit form.
+
+In settings tables, use shared columns for labels, values, statuses, and actions. Keep value, badge, and action vertically centered on the same row. Use section rows in one grouped table instead of stretching unequal cards and leaving unused blank rows.
