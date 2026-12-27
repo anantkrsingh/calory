@@ -20,7 +20,7 @@ const pack = { packageId: "pack1", packageLookupKey: "monthly", displayName: "Mo
 let premium = { offeringId: "offering1", offeringLookupKey: "premium", packs: [pack], freeRepsHistoryDays: 30, freeDietGenerations: 1, freeDietPeriod: "monthly" };
 let credits = { offeringId: "offering2", offeringLookupKey: "topup", packs: [{ packageId: "pack2", packageLookupKey: "tokens", displayName: "Starter tokens", tokens: 10000, products: [{productId: "product2", storeIdentifier:"fitcrate.tokens"}] }] };
 const offerings = [{ id: "offering1", lookupKey: "premium", displayName: "Premium offering", isCurrent: true, packages: [{id:"pack1", lookupKey: "monthly", displayName: "Monthly plan", products:[product]}] }, { id: "offering2", lookupKey: "topup", displayName: "Top-up offering", isCurrent: false, packages: [{id:"pack2", lookupKey:"tokens", displayName:"Starter tokens", products:credits.packs[0].products }] }];
-let settings = { ...entity("settings"), freeChatsLimit: 5, aiPrompts: [], calorieConfig: { secondsPerSet: 35 } };
+let settings = { ...entity("settings"), freeChatsLimit: 5, aiPrompts: [{promptCategory:"quote_of_the_day",prompt:"Existing quote prompt",provider:"openai",model:"gpt-4o-mini"}], calorieConfig: { secondsPerSet: 35, categoryMets: {strength:6, cardio:8}, goalAdjustments: {lose_weight:-0.15}, restMetFraction:0 } };
 const tinyImage = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Crect%20width='160'%20height='160'%20fill='%23e2e8f0'/%3E%3C/svg%3E";
 const originalSteps = [{id:"b0e33faf-59d6-45da-a5ce-c0bbf69ce344",order:0,text:"Stand tall and brace your core.",image:tinyImage}];
 let exercise = { ...entity("exercise1"), name: "Barbell Back Squat", category: "strength", equipment: "barbell", primaryMuscles: ["quads","glutes"], secondaryMuscles: ["core"], instructions: "Train your quads and glutes.", instructionSteps: originalSteps, thumbnail: tinyImage, images: [tinyImage], isCustom:false, createdBy:null, logFields:{reps:"required",weightKg:"required",sets:"required",durationSec:"hidden",distanceM:"hidden"} };
@@ -132,20 +132,62 @@ try {
   assert.equal(credits.packs[0].tokens,12000);
   await go("/settings");
   assert.equal(await tab.locator("#admin-main input").count(),0);
-  const settingsEditor=await openEditor("Edit settings");
-  await settingsEditor.dialog.getByLabel("Free AI chats per user").fill("7");
-  await settingsEditor.dialog.getByRole("button",{name:"Configure",exact:true}).click();
-  const featureDialog=tab.getByRole("dialog",{name:"Configure AI feature"});
-  await featureDialog.waitFor();
-  await featureDialog.getByLabel("Prompt",{exact:true}).fill("Unsaved isolated prompt");
-  await tab.keyboard.press("Escape");
-  await featureDialog.waitFor({state:"hidden"});
-  assert.equal(await settingsEditor.dialog.isVisible(),true,"Esc must close only the topmost dialog");
-  assert.equal(await settingsEditor.dialog.getByLabel("Free AI chats per user").inputValue(),"7");
-  await settingsEditor.dialog.getByRole("button",{name:"Save changes"}).click();
-  await settingsEditor.dialog.waitFor({state:"hidden"});
+  assert.equal(await tab.getByRole("button",{name:"Edit settings",exact:true}).count(),0);
+  const settingsStart=mutations.length;
+  const free=await openEditor("Edit Free AI chats per user");
+  assert.equal(await free.dialog.locator('input[type="number"]').count(),1);
+  await free.dialog.getByLabel("Free AI chats per user").fill("7");
+  await free.dialog.getByRole("button",{name:"Save changes"}).click();
+  await free.dialog.waitFor({state:"hidden"});
   assert.equal(settings.freeChatsLimit,7);
+  assert.deepEqual(mutations.at(-1).body,{freeChatsLimit:7});
   assert.equal(settings.calorieConfig.secondsPerSet,35);
+
+  const chatTrigger=tab.getByRole("button",{name:"Edit User chat",exact:true});
+  assert.equal((await chatTrigger.innerText()).trim(),"","Settings actions must be icon-only");
+  await chatTrigger.hover();
+  await tab.getByRole("tooltip").filter({hasText:"Edit User chat"}).waitFor();
+  const cancelled=await openEditor("Edit User chat");
+  await cancelled.dialog.getByLabel("Prompt",{exact:true}).fill("Unsaved isolated prompt");
+  await tab.keyboard.press("Escape");
+  await cancelled.dialog.waitFor({state:"hidden"});
+  assert.equal(mutations.length,settingsStart+1);
+  const chat=await openEditor("Edit User chat");
+  assert.equal(await chat.dialog.getByLabel("Prompt",{exact:true}).inputValue(),"");
+  await chat.dialog.getByRole("button",{name:/Model provider:/}).click();
+  await tab.getByRole("button",{name:"OpenAI",exact:true}).click();
+  await chat.dialog.getByRole("button",{name:/^Model:/}).click();
+  await tab.getByRole("button",{name:"Custom model ID…",exact:true}).click();
+  await chat.dialog.getByLabel("Custom model ID").fill("test-custom-model");
+  await chat.dialog.getByLabel("Prompt",{exact:true}).fill("User chat prompt in isolated test.");
+  // Simulate another category edited since the page was loaded.
+  settings.aiPrompts.push({promptCategory:"diet_plan",prompt:"Concurrent diet prompt"});
+  await chat.dialog.getByRole("button",{name:"Save changes"}).click();
+  await chat.dialog.waitFor({state:"hidden"});
+  assert.deepEqual(Object.keys(mutations.at(-1).body),["aiPrompts"]);
+  assert.equal(settings.aiPrompts.find(p=>p.promptCategory==="quote_of_the_day").prompt,"Existing quote prompt");
+  assert.equal(settings.aiPrompts.find(p=>p.promptCategory==="diet_plan").prompt,"Concurrent diet prompt");
+  assert.deepEqual(settings.aiPrompts.find(p=>p.promptCategory==="user_chat"),{promptCategory:"user_chat",prompt:"User chat prompt in isolated test.",provider:"openai",model:"test-custom-model"});
+  await tab.getByText("test-custom-model",{exact:true}).waitFor();
+
+  const numeric=await openEditor("Edit Seconds per set");
+  assert.equal(await numeric.dialog.locator('input[type="number"]').count(),1);
+  await numeric.dialog.getByLabel("Seconds per set").fill("42");
+  await numeric.dialog.getByRole("button",{name:"Save changes"}).click();
+  await numeric.dialog.waitFor({state:"hidden"});
+  assert.deepEqual(Object.keys(mutations.at(-1).body),["calorieConfig"]);
+  assert.equal(settings.calorieConfig.secondsPerSet,42);
+  assert.equal(settings.calorieConfig.restMetFraction,0);
+  assert.equal(settings.calorieConfig.categoryMets.cardio,8);
+  const met=await openEditor("Edit Strength");
+  await met.dialog.getByLabel("Strength",{exact:true}).fill("");
+  await met.dialog.getByRole("button",{name:"Save changes"}).click();
+  await met.dialog.waitFor({state:"hidden"});
+  assert.deepEqual(settings.calorieConfig.categoryMets,{cardio:8});
+  assert.equal(settings.calorieConfig.secondsPerSet,42);
+  assert.equal(settings.freeChatsLimit,7);
+  assert.equal(settings.aiPrompts.find(p=>p.promptCategory==="user_chat").model,"test-custom-model");
+  assert.equal(mutations.length,settingsStart+4);
   await go("/exercises");
   await tab.getByRole("button",{name:"View",exact:true}).click();
   const preview=tab.getByRole("dialog",{name:exercise.name});
@@ -242,7 +284,7 @@ try {
   await tab.getByRole("dialog",{name:"New notification"}).waitFor();
   await tab.keyboard.press("Escape");
   await tab.getByRole("dialog").waitFor({state:"hidden"});
-  assert.equal(mutations.length,5);
+  assert.equal(mutations.length,8);
   await tab.setViewportSize({width:390,height:844});
   for (const route of ["/users","/premium","/chat-credits","/settings","/exercises","/tickets","/notifications"]) {
     await go(route);
@@ -259,7 +301,7 @@ try {
   await tab.getByRole("button",{name:"Done",exact:true}).click();
   await mobileEditor.getByRole("button",{name:"Cancel",exact:true}).click();
   await mobileEditor.waitFor({state:"hidden"});
-  for (const [route,label] of [["/premium","Edit benefits"],["/chat-credits","Edit token packs"],["/settings","Edit settings"],["/tickets","Edit review"]]) {
+  for (const [route,label] of [["/premium","Edit benefits"],["/chat-credits","Edit token packs"],["/settings","Edit Free AI chats per user"],["/settings","Edit User chat"],["/settings","Edit Seconds per set"],["/tickets","Edit review"]]) {
     await go(route);
     const {dialog,trigger}=await openEditor(label);
     const bounds=await dialog.evaluate(e=>({x:e.getBoundingClientRect().x,right:e.getBoundingClientRect().right,width:e.clientWidth,scroll:e.scrollWidth,height:e.getBoundingClientRect().height,vw:innerWidth,vh:innerHeight}));
@@ -277,6 +319,7 @@ try {
     await go("/exercises");await tab.screenshot({caret:"initial",path:out+"/exercises.png"});
     await tab.getByRole("button",{name:"View",exact:true}).click();await tab.screenshot({caret:"initial",path:out+"/exercise-details.png"});
     await tab.keyboard.press("Escape");
+    await go("/settings");await tab.screenshot({caret:"initial",path:out+"/settings-desktop.png",fullPage:true});
     await tab.setViewportSize({width:390,height:844});await go("/settings");await tab.screenshot({caret:"initial",path:out+"/settings-mobile.png"});
   }
   assert.deepEqual(errors,[],"browser runtime errors");
