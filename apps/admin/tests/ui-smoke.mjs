@@ -158,7 +158,7 @@ try {
   await tab.getByRole("button",{name:"OpenAI",exact:true}).click();
   await chat.dialog.getByRole("button",{name:/^Model:/}).click();
   await tab.getByRole("button",{name:"Custom model ID…",exact:true}).click();
-  await chat.dialog.getByLabel("Custom model ID").fill("test-custom-model");
+  await chat.dialog.getByLabel("Custom model ID",{exact:true}).fill("test-custom-model");
   await chat.dialog.getByLabel("Prompt",{exact:true}).fill("User chat prompt in isolated test.");
   // Simulate another category edited since the page was loaded.
   settings.aiPrompts.push({promptCategory:"diet_plan",prompt:"Concurrent diet prompt"});
