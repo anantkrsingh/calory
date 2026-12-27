@@ -91,6 +91,31 @@ try {
     assert.equal(await tab.locator("#admin-main input:not(dialog input), #admin-main textarea:not(dialog textarea)").count(),0);
     return {dialog,trigger};
   }
+  async function assertCalorieAlignment() {
+    const table=tab.getByRole("table",{name:"Calorie calculation settings",exact:true});
+    await table.waitFor();
+    const layout=await table.evaluate(table => {
+      const mid=e=>{const r=e.getBoundingClientRect();return (r.top+r.bottom)/2;};
+      const rows=Array.from(table.querySelectorAll("tbody tr")).filter(row=>row.querySelectorAll("td").length===3);
+      return {
+        groups:table.tBodies.length,
+        scroll:table.parentElement.scrollWidth,
+        width:table.parentElement.clientWidth,
+        rows:rows.map(row=>{
+          const cells=Array.from(row.cells);
+          const elements=[cells[1].querySelector("span"),cells[2].querySelector('[data-slot="badge"]'),cells[3].querySelector("button")];
+          return {label:cells[0].textContent,columns:cells.map(cell=>{const r=cell.getBoundingClientRect();return [r.left,r.right];}),offsets:elements.map(el=>Math.abs(mid(row)-mid(el)))};
+        }),
+      };
+    });
+    assert.equal(layout.groups,4);
+    assert.equal(layout.rows.length,21);
+    assert.ok(layout.scroll<=layout.width+1,"Calorie settings table must fit its container");
+    for(const row of layout.rows) {
+      assert.deepEqual(row.columns,layout.rows[0].columns,"All calorie groups must share the same columns: "+row.label);
+      assert.ok(row.offsets.every(offset=>offset<=1.5),"Value, status and pencil must be vertically aligned: "+JSON.stringify(row));
+    }
+  }
   await go("/premium");
   assert.equal(await tab.getByText("What each subscription grants.",{exact:false}).count(),0);
   assert.equal(await tab.getByText("Saved RevenueCat configuration and the benefits",{exact:false}).count(),0);
@@ -131,6 +156,7 @@ try {
   await tab.getByText("12,000",{exact:true}).waitFor();
   assert.equal(credits.packs[0].tokens,12000);
   await go("/settings");
+  await assertCalorieAlignment();
   assert.equal(await tab.locator("#admin-main input").count(),0);
   assert.equal(await tab.getByRole("button",{name:"Edit settings",exact:true}).count(),0);
   const settingsStart=mutations.length;
@@ -288,6 +314,7 @@ try {
   await tab.setViewportSize({width:390,height:844});
   for (const route of ["/users","/premium","/chat-credits","/settings","/exercises","/tickets","/notifications"]) {
     await go(route);
+    if(route==="/settings") await assertCalorieAlignment();
     const view=await tab.locator("#admin-main").evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,overflow:e.scrollWidth > e.clientWidth+1 ? Array.from(e.querySelectorAll("*")).filter(x=>x.getBoundingClientRect().right > e.getBoundingClientRect().right + 1 && !x.closest(".admin-table")).slice(0,6).map(x=>({tag:x.tagName,classes:x.className,text:x.textContent?.slice(0,60)})) : []}));
     assert.ok(view.scroll<=view.width+1,`Horizontal page overflow on ${route}: ${JSON.stringify(view)}`);
   }
@@ -319,8 +346,8 @@ try {
     await go("/exercises");await tab.screenshot({caret:"initial",path:out+"/exercises.png"});
     await tab.getByRole("button",{name:"View",exact:true}).click();await tab.screenshot({caret:"initial",path:out+"/exercise-details.png"});
     await tab.keyboard.press("Escape");
-    await go("/settings");await tab.screenshot({caret:"initial",path:out+"/settings-desktop.png",fullPage:true});
-    await tab.setViewportSize({width:390,height:844});await go("/settings");await tab.screenshot({caret:"initial",path:out+"/settings-mobile.png"});
+    await go("/settings");await tab.getByRole("table",{name:"Calorie calculation settings"}).screenshot({path:out+"/calorie-desktop.png"});
+    await tab.setViewportSize({width:390,height:844});await go("/settings");await tab.getByRole("table",{name:"Calorie calculation settings"}).screenshot({path:out+"/calorie-mobile.png"});
   }
   assert.deepEqual(errors,[],"browser runtime errors");
   console.log("PASS: shadcn controls, icon-only tooltips, read-only defaults, edit/cancel/save, exact exercise preservation, dialogs and mobile layouts across seven routes (mock API).");

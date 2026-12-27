@@ -172,22 +172,44 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
 
     <section aria-labelledby="calorie-heading" className="space-y-3">
       <h2 id="calorie-heading" className="font-semibold">Calorie calculation</h2>
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">{CALORIE_GROUPS.map(group => <Card key={group.title} className="min-w-0 overflow-hidden">
-        <h3 className="border-b bg-muted/50 px-4 py-3 text-sm font-semibold">{group.title}</h3>
-        <Table aria-label={group.title} className="table-fixed">
-          <TableBody>{group.fields.map(field => {
-            const value = calorieOverride(initial.calorieConfig, field);
-            return <TableRow key={field.id}>
-              <TableCell className="w-[48%] px-3 py-3 whitespace-normal break-words sm:px-4">{field.label}</TableCell>
-              <TableCell className="whitespace-normal break-all text-right tabular-nums">
-                <div className="font-medium">{field.key === "kcalPerStepPerKg" ? (value ?? field.fallback).toFixed(6) : value ?? field.fallback}</div>
-                <Badge variant={value === undefined ? "outline" : "secondary"} className="mt-1">{value === undefined ? "Default" : "Custom"}</Badge>
-              </TableCell>
-              <TableCell className="w-14 text-right"><EditAction label={field.label} onClick={() => setEditor({ kind: "calorie", field, value })} /></TableCell>
-            </TableRow>;
-          })}</TableBody>
+      <Card className="min-w-0 overflow-hidden">
+        <Table aria-label="Calorie calculation settings" className="table-fixed">
+          <colgroup>
+            <col />
+            <col className="w-[25%] sm:w-[20%]" />
+            <col className="w-[76px] sm:w-28" />
+            <col className="w-12 sm:w-14" />
+          </colgroup>
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              <TableHead scope="col" className="px-3 sm:px-4">Setting</TableHead>
+              <TableHead scope="col" className="px-2 text-right sm:px-4">Value</TableHead>
+              <TableHead scope="col" className="px-2 sm:px-4">Status</TableHead>
+              <TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          {CALORIE_GROUPS.map(group => <TableBody key={group.title}>
+            <TableRow className="border-y bg-muted/40 hover:bg-muted/40">
+              <TableHead scope="rowgroup" colSpan={4} className="h-9 px-3 text-xs font-semibold text-foreground sm:px-4">{group.title}</TableHead>
+            </TableRow>
+            {group.fields.map(field => {
+              const value = calorieOverride(initial.calorieConfig, field);
+              return <TableRow key={field.id}>
+                <TableHead scope="row" className="h-auto px-3 py-2 font-normal whitespace-normal break-words sm:px-4">{field.label}</TableHead>
+                <TableCell className="px-2 py-2 text-right tabular-nums sm:px-4">
+                  <span className="block font-medium whitespace-normal break-all">{field.key === "kcalPerStepPerKg" ? (value ?? field.fallback).toFixed(6) : value ?? field.fallback}</span>
+                </TableCell>
+                <TableCell className="px-2 py-2 sm:px-4">
+                  <div className="flex items-center"><Badge variant={value === undefined ? "outline" : "secondary"}>{value === undefined ? "Default" : "Custom"}</Badge></div>
+                </TableCell>
+                <TableCell className="px-1.5 py-2 sm:px-2">
+                  <div className="flex items-center justify-end"><EditAction label={field.label} onClick={() => setEditor({ kind: "calorie", field, value })} /></div>
+                </TableCell>
+              </TableRow>;
+            })}
+          </TableBody>)}
         </Table>
-      </Card>)}</div>
+      </Card>
     </section>
     {editor && <SettingEditor editor={editor} onClose={() => setEditor(null)} />}
   </div>;
