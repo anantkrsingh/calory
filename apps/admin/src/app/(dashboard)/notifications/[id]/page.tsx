@@ -41,7 +41,7 @@ export default async function NotificationDetailPage({
   );
 
   return (
-    <div className="p-8">
+    <div className="admin-page">
       <CampaignDetailClient
         campaign={campaign}
         deliveries={deliveries.items}

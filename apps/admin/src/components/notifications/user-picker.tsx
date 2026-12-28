@@ -1,4 +1,12 @@
 "use client";
+import { Badge } from "@/components/ui/badge";
+
+import { Card } from "@/components/ui/card";
+
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
 
 import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -64,7 +72,7 @@ export function UserPicker({ selected, onChange }: UserPickerProps) {
           size={15}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
         />
-        <input
+        <Input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -74,14 +82,14 @@ export function UserPicker({ selected, onChange }: UserPickerProps) {
       </div>
 
       {query.trim().length >= 2 ? (
-        <div className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-neutral-200 bg-white shadow-sm">
+        <Card className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-neutral-200 bg-white shadow-sm">
           {loading ? (
             <div className="px-3 py-2 text-sm text-neutral-400">Searching…</div>
           ) : results.length === 0 ? (
             <div className="px-3 py-2 text-sm text-neutral-400">No matches</div>
           ) : (
             results.map((user) => (
-              <button
+              <Button variant="ghost"
                 type="button"
                 key={user.id}
                 onClick={() => add(user)}
@@ -90,29 +98,29 @@ export function UserPicker({ selected, onChange }: UserPickerProps) {
               >
                 <span className="font-medium text-neutral-900">{user.displayName}</span>
                 <span className="text-xs text-neutral-500">{user.email}</span>
-              </button>
+              </Button>
             ))
           )}
-        </div>
+        </Card>
       ) : null}
 
       {selected.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {selected.map((user) => (
-            <span
+            <Badge variant="outline"
               key={user.id}
               className="inline-flex items-center gap-1 rounded-full bg-neutral-100 py-1 pl-2.5 pr-1.5 text-xs font-medium text-neutral-700"
             >
               {user.displayName || user.email}
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => remove(user.id)}
                 className="cursor-pointer rounded-full p-0.5 hover:bg-neutral-200"
                 aria-label={`Remove ${user.email}`}
               >
                 <X size={11} />
-              </button>
-            </span>
+              </Button>
+            </Badge>
           ))}
         </div>
       ) : (

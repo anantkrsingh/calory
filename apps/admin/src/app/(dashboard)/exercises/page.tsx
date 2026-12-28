@@ -25,7 +25,7 @@ export default async function ExercisesPage({
   );
 
   return (
-    <div className="p-8">
+    <div className="admin-page">
       <ExerciseManagementClient
         exercises={exercises}
         total={meta.total}

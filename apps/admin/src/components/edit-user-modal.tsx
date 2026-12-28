@@ -1,9 +1,16 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+
 import type { PremiumPack, User } from "@fitness/types";
-import { AlertCircle, Calendar, CreditCard, Sparkles, User as UserIcon, X } from "lucide-react";
+import { AlertCircle, Calendar, CreditCard, Sparkles } from "lucide-react";
 import { useState, useTransition } from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
+import { AdminDialog } from "@/components/admin-dialog";
 import { CustomDatePicker } from "@/components/custom-date-picker";
 import { CustomDropdown, type CustomDropdownOption } from "@/components/custom-dropdown";
 import { updateUserAction } from "@/lib/user-actions";
@@ -121,29 +128,10 @@ export function EditUserModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-white shadow-xl relative">
-        <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-800">
-              <UserIcon size={20} />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-neutral-900">Edit User</h2>
-              <p className="text-xs text-neutral-500">{user.email}</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="cursor-pointer rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-6 px-6 py-5">
+    <AdminDialog title="Edit user" subtitle={user.email} onClose={onClose} busy={isPending}>
+        <form onSubmit={handleSubmit} className="space-y-6 px-4 py-5 sm:px-6">
           {error ? (
-            <div className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-600 border border-red-100">
+            <div role="alert" className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-600 border border-red-100">
               <AlertCircle size={16} className="shrink-0" />
               <span>{error}</span>
             </div>
@@ -156,22 +144,22 @@ export function EditUserModal({
                 <Sparkles size={16} className="text-amber-500" />
                 <span>AI Chat Credits</span>
               </div>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={handleResetToDefaultCredits}
                 className="cursor-pointer text-xs text-neutral-600 hover:text-neutral-900 underline font-medium"
               >
                 Reset to Default ({defaultCredits})
-              </button>
+              </Button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">
+                <Label className="block text-xs font-medium text-neutral-600 mb-1">
                   Total Credits
-                </label>
-                <input
-                  type="number"
+                </Label>
+                <Input
+                  aria-label="Total credits" type="number"
                   min="0"
                   value={totalCredits}
                   onFocus={(e) => e.target.select()}
@@ -180,11 +168,11 @@ export function EditUserModal({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">
+                <Label className="block text-xs font-medium text-neutral-600 mb-1">
                   Remaining Credits
-                </label>
-                <input
-                  type="number"
+                </Label>
+                <Input
+                  aria-label="Remaining credits" type="number"
                   min="0"
                   value={remainingCredits}
                   onFocus={(e) => e.target.select()}
@@ -214,10 +202,10 @@ export function EditUserModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1">
+              <Label className="block text-xs font-medium text-neutral-600 mb-1">
                 Package
-              </label>
-              <CustomDropdown
+              </Label>
+              <CustomDropdown ariaLabel="Premium package"
                 options={planDropdownOptions}
                 value={selectedPackageId}
                 onChange={setSelectedPackageId}
@@ -226,10 +214,10 @@ export function EditUserModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1 flex items-center gap-1">
+              <Label className="block text-xs font-medium text-neutral-600 mb-1 flex items-center gap-1">
                 <Calendar size={13} />
                 <span>Plan Expires On</span>
-              </label>
+              </Label>
               <CustomDatePicker
                 dropUp
                 value={planExpiresAt}
@@ -243,12 +231,12 @@ export function EditUserModal({
           </div>
 
           {/* Account Settings */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1">
+              <Label className="block text-xs font-medium text-neutral-600 mb-1">
                 User Role
-              </label>
-              <CustomDropdown
+              </Label>
+              <CustomDropdown ariaLabel="User role"
                 dropUp
                 options={roleDropdownOptions}
                 value={role}
@@ -257,37 +245,35 @@ export function EditUserModal({
             </div>
 
             <div className="flex items-center pt-5">
-              <label className="flex items-center gap-2 cursor-pointer text-sm text-neutral-700">
-                <input
-                  type="checkbox"
+              <Label className="flex items-center gap-2 cursor-pointer text-sm text-neutral-700">
+                <Checkbox
                   checked={emailVerified}
-                  onChange={(e) => setEmailVerified(e.target.checked)}
+                  onCheckedChange={(checked) => setEmailVerified(checked === true)}
                   className="cursor-pointer h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
                 />
                 <span className="text-xs font-medium">Email Verified</span>
-              </label>
+              </Label>
             </div>
           </div>
 
           {/* Form Actions */}
           <div className="flex items-center justify-end gap-2 border-t border-neutral-100 pt-4">
-            <button
+            <Button variant="ghost"
               type="button"
-              onClick={onClose}
+              onClick={onClose} disabled={isPending}
               className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="submit"
               disabled={isPending || isRemainingExceeded}
               className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPending ? "Saving..." : "Save Changes"}
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </AdminDialog>
   );
 }

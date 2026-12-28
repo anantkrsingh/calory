@@ -1,7 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+
+
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface CustomDatePickerProps {
   value: string; // YYYY-MM-DD string
@@ -17,7 +21,6 @@ export function CustomDatePicker({
   dropUp = false,
 }: CustomDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   // Parse current selected date or default to today for calendar view
   const parsedDate = value ? new Date(value + "T00:00:00Z") : new Date();
@@ -37,15 +40,6 @@ export function CustomDatePicker({
     }
   }
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -100,61 +94,58 @@ export function CustomDatePicker({
     : "";
 
   return (
-    <div ref={containerRef} className="relative w-full">
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <div className="w-full">
       <div className="flex items-center gap-1.5">
-        <button
+        <PopoverTrigger asChild>
+        <Button variant="outline"
           type="button"
-          onClick={() => setIsOpen(!isOpen)}
           className="cursor-pointer flex flex-1 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 shadow-xs transition hover:border-neutral-300 focus:border-neutral-900 focus:outline-none"
         >
           <CalendarIcon size={16} className="text-neutral-500 shrink-0" />
           <span className={`truncate text-xs font-medium ${formattedDisplay ? "text-neutral-900" : "text-neutral-400"}`}>
             {formattedDisplay || placeholder}
           </span>
-        </button>
+        </Button>
+        </PopoverTrigger>
 
         {value ? (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => onChange("")}
-            title="Clear Expiration Date"
+            aria-label="Clear expiration date"
             className="cursor-pointer rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 transition"
           >
             <X size={16} />
-          </button>
+          </Button>
         ) : null}
       </div>
 
-      {isOpen ? (
-        <div
-          className={`absolute left-0 z-50 w-72 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl animate-in fade-in-50 zoom-in-95 ${
-            dropUp ? "bottom-full mb-2" : "top-full mt-2"
-          }`}
-        >
+      <PopoverContent align="start" side={dropUp ? "top" : "bottom"} className="w-72 max-w-[calc(100vw-2rem)] p-3">
           {/* Quick Presets */}
           <div className="mb-3 flex flex-wrap gap-1 border-b border-neutral-100 pb-3 text-[11px]">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => handleAddDays(30)}
               className="cursor-pointer rounded-md bg-neutral-100 px-2 py-1 font-medium text-neutral-700 hover:bg-neutral-900 hover:text-white transition"
             >
               +30 Days
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               onClick={() => handleAddDays(90)}
               className="cursor-pointer rounded-md bg-neutral-100 px-2 py-1 font-medium text-neutral-700 hover:bg-neutral-900 hover:text-white transition"
             >
               +90 Days
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               onClick={() => handleAddDays(365)}
               className="cursor-pointer rounded-md bg-neutral-100 px-2 py-1 font-medium text-neutral-700 hover:bg-neutral-900 hover:text-white transition"
             >
               +1 Year
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 onChange("");
@@ -163,7 +154,7 @@ export function CustomDatePicker({
               className="cursor-pointer rounded-md bg-red-50 px-2 py-1 font-medium text-red-600 hover:bg-red-600 hover:text-white transition"
             >
               Never
-            </button>
+            </Button>
           </div>
 
           {/* Month / Year Header */}
@@ -172,20 +163,22 @@ export function CustomDatePicker({
               {MONTH_NAMES[viewMonth]} {viewYear}
             </span>
             <div className="flex gap-1">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={handlePrevMonth}
+                aria-label="Previous month"
                 className="cursor-pointer rounded-md p-1 text-neutral-600 hover:bg-neutral-100 transition"
               >
                 <ChevronLeft size={16} />
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 type="button"
                 onClick={handleNextMonth}
+                aria-label="Next month"
                 className="cursor-pointer rounded-md p-1 text-neutral-600 hover:bg-neutral-100 transition"
               >
                 <ChevronRight size={16} />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -214,7 +207,7 @@ export function CustomDatePicker({
               const isSelected = value === currentCellDate;
 
               return (
-                <button
+                <Button variant="ghost"
                   key={day}
                   type="button"
                   onClick={() => handleSelectDay(day)}
@@ -225,12 +218,12 @@ export function CustomDatePicker({
                   }`}
                 >
                   {day}
-                </button>
+                </Button>
               );
             })}
           </div>
-        </div>
-      ) : null}
-    </div>
+      </PopoverContent>
+      </div>
+    </Popover>
   );
 }

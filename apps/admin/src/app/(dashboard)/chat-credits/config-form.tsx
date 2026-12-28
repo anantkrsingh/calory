@@ -1,22 +1,33 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+
+
 import type { ChatCreditsConfig, RevenueCatOffering } from "@fitness/types";
 import { useState, useTransition } from "react";
 
+import { ConfigurationWorkspace, EmptyPanel, SummaryMetric } from "@/components/configuration-workspace";
+import { AdminDialog } from "@/components/admin-dialog";
 import { CustomDropdown } from "@/components/custom-dropdown";
 
 import { saveChatCreditsConfigAction } from "./actions";
 
 const NONE = "";
 
-export function ChatCreditsConfigForm({
+function ChatCreditsConfigEditor({
   config,
   offerings,
   offeringsError,
+  onCancel,
+  onSaved,
 }: {
   config: ChatCreditsConfig;
   offerings: RevenueCatOffering[];
   offeringsError: string | null;
+  onCancel: () => void;
+  onSaved: () => void;
 }) {
   const [offeringId, setOfferingId] = useState(config.offeringId ?? NONE);
   // Credits typed per package id; seeded from the saved config.
@@ -57,14 +68,14 @@ export function ChatCreditsConfigForm({
         offeringLookupKey: offering?.lookupKey ?? null,
         packs,
       });
-      setMessage(
-        result.error ? { ok: false, text: result.error } : { ok: true, text: "Saved." },
-      );
+      if (result.error) setMessage({ ok: false, text: result.error });
+      else onSaved();
     });
   };
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm space-y-5">
+    <AdminDialog title="Edit token packs" onClose={onCancel} busy={saving} wide>
+      <div className="space-y-5 px-5 py-5 sm:px-6">
       <div>
         <h2 className="text-base font-semibold text-neutral-900">Top-up offering</h2>
         <p className="text-sm text-neutral-500">
@@ -83,33 +94,34 @@ export function ChatCreditsConfigForm({
       ) : null}
 
       <div className="max-w-md">
-        <CustomDropdown options={options} value={offeringId} onChange={setOfferingId} />
+        <CustomDropdown ariaLabel="Top-up offering" options={options} value={offeringId} onChange={setOfferingId} />
       </div>
 
       {offering ? (
-        <div className="overflow-hidden rounded-xl border border-neutral-200">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
-              <tr>
-                <th className="px-4 py-3">Package</th>
-                <th className="px-4 py-3">Store products</th>
-                <th className="px-4 py-3 w-40">Credits</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="admin-table">
+          <Table className="w-full text-left text-sm">
+            <TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
+              <TableRow>
+                <TableHead className="px-4 py-3">Package</TableHead>
+                <TableHead className="px-4 py-3">Store products</TableHead>
+                <TableHead className="px-4 py-3 w-40">Credits</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {offering.packages.map((pkg) => (
-                <tr key={pkg.id} className="border-b border-neutral-100 last:border-0">
-                  <td className="px-4 py-3">
+                <TableRow key={pkg.id} className="border-b border-neutral-100 last:border-0">
+                  <TableCell className="px-4 py-3">
                     <div className="font-medium text-neutral-900">{pkg.displayName || pkg.lookupKey}</div>
                     <div className="text-xs text-neutral-500">{pkg.lookupKey}</div>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-neutral-600">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-xs text-neutral-600">
                     {pkg.products.length
                       ? pkg.products.map((p) => p.storeIdentifier).join(", ")
                       : "No products attached"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <input
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    <Input
+                      aria-label={`${pkg.displayName || pkg.lookupKey} credits`}
                       type="number"
                       min={1}
                       step={1}
@@ -120,36 +132,53 @@ export function ChatCreditsConfigForm({
                       onChange={(e) => setTokens((prev) => ({ ...prev, [pkg.id]: e.target.value }))}
                       className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none focus:border-neutral-900 disabled:bg-neutral-50"
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {offering.packages.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-neutral-500">
+                <TableRow>
+                  <TableCell colSpan={3} className="px-4 py-6 text-center text-neutral-500">
                     This offering has no packages.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       ) : null}
 
-      <div className="flex items-center gap-3">
-        <button
+      </div>
+      <div className="admin-dialog-actions">
+        <Button variant="outline" type="button" size="lg" onClick={onCancel} disabled={saving}>Cancel</Button>
+        <Button variant="default"
           type="button"
           onClick={save}
           disabled={saving || Boolean(offeringsError)}
-          className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+          size="lg"
         >
-          {saving ? "Saving…" : "Save"}
-        </button>
+          {saving ? "Saving…" : "Save token packs"}
+        </Button>
         {message ? (
-          <span className={`text-sm ${message.ok ? "text-green-700" : "text-red-700"}`}>
+          <span role="alert" className={`text-sm ${message.ok ? "text-green-700" : "text-red-700"}`}>
             {message.text}
           </span>
         ) : null}
       </div>
-    </section>
+    </AdminDialog>
   );
+}
+
+export function ChatCreditsConfigForm({ config, offerings, offeringsError }: { config: ChatCreditsConfig; offerings: RevenueCatOffering[]; offeringsError: string | null }) {
+  const offering = offerings.find((item) => item.id === config.offeringId);
+  return <ConfigurationWorkspace title="Token packs" editLabel="Edit token packs" unavailable={Boolean(offeringsError)}
+    renderEditor={(actions) => <ChatCreditsConfigEditor config={config} offerings={offerings} offeringsError={offeringsError} {...actions} />}
+    summary={<div className="space-y-4">
+      {offeringsError && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Could not load RevenueCat offerings. Saved token packs are shown; editing is unavailable. {offeringsError}</p>}
+      {config.offeringId && !offering && !offeringsError && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">The saved offering is not in the current RevenueCat catalogue.</p>}
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2"><SummaryMetric label="RevenueCat offering" value={offering?.displayName || config.offeringLookupKey || config.offeringId || "Not configured"} /><SummaryMetric label="Configured token packs" value={config.packs.length} /></dl>
+      {config.packs.length ? <div className="admin-table"><Table className="w-full text-left text-sm"><TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold text-neutral-600"><TableRow>{["Package", "Store products", "Token credits"].map((label) => <TableHead scope="col" key={label} className="px-4 py-3">{label}</TableHead>)}</TableRow></TableHeader><TableBody>
+        {config.packs.map((pack) => <TableRow key={pack.packageId} className="border-b border-neutral-100 last:border-0"><TableCell className="px-4 py-4"><p className="font-semibold text-neutral-900">{pack.displayName || pack.packageLookupKey}</p><p className="text-xs text-neutral-500">{pack.packageLookupKey}</p></TableCell><TableCell className="px-4 py-4 text-neutral-600">{pack.products.map((product) => product.storeIdentifier).join(", ") || "No store products"}</TableCell><TableCell className="px-4 py-4 font-semibold tabular-nums">{pack.tokens.toLocaleString("en-US")}</TableCell></TableRow>)}
+      </TableBody></Table></div> : <EmptyPanel>No token packs are configured. Select Edit token packs to get started.</EmptyPanel>}
+    </div>}
+  />;
 }

@@ -1,7 +1,16 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+
+
 import type { SupportTicket, TicketStatus } from "@fitness/types";
 import { useActionState } from "react";
+
+import { AdminDialog } from "@/components/admin-dialog";
 
 import { updateTicketAction } from "./actions";
 
@@ -12,33 +21,37 @@ const STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
   { value: "closed", label: "Closed" },
 ];
 
-export function TicketReviewForm({ ticket }: { ticket: SupportTicket }) {
-  const [state, action, pending] = useActionState(updateTicketAction, {});
+export function TicketEditor({ ticket, onCancel, onSaved }: { ticket: SupportTicket; onCancel: () => void; onSaved: () => void }) {
+  const [state, action, pending] = useActionState(async (previous: { error?: string; success?: boolean }, data: FormData) => { const result = await updateTicketAction(previous, data); if (result.success) onSaved(); return result; }, {});
 
   return (
-    <form action={action} className="mt-4 grid gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-      <input type="hidden" name="id" value={ticket.id} />
+    <AdminDialog title="Edit review" subtitle={ticket.subject} busy={pending} onClose={onCancel}>
+    <form action={action}>
+      <div className="grid gap-4 px-5 py-5 sm:px-6">
+      <Input type="hidden" name="id" value={ticket.id} />
       <div className="grid gap-1">
-        <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <Label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
           Status
-        </label>
-        <select
+        </Label>
+        <NativeSelect
+          aria-label="Ticket status"
           name="status"
           defaultValue={ticket.status}
           className="h-10 rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-900 outline-none focus:border-neutral-900"
         >
           {STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
+            <NativeSelectOption key={option.value} value={option.value}>
               {option.label}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="grid gap-1">
-        <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <Label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
           Admin note
-        </label>
-        <textarea
+        </Label>
+        <Textarea
+          aria-label="Admin note"
           name="adminNote"
           defaultValue={ticket.adminNote ?? ""}
           rows={3}
@@ -46,17 +59,22 @@ export function TicketReviewForm({ ticket }: { ticket: SupportTicket }) {
           placeholder="Add a short note for the user."
         />
       </div>
-      {state.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
+      {state.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
       {state.success ? (
         <p className="text-sm text-emerald-700">Ticket updated.</p>
       ) : null}
-      <button
+      </div>
+      <div className="admin-dialog-actions">
+      <Button variant="outline" type="button" size="lg" onClick={onCancel} disabled={pending}>Cancel</Button>
+      <Button variant="default"
         type="submit"
         disabled={pending}
-        className="h-10 rounded-md bg-neutral-900 px-4 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+        size="lg"
       >
-        {pending ? "Saving..." : "Save review"}
-      </button>
+        {pending ? "Saving…" : "Save review"}
+      </Button>
+      </div>
     </form>
+    </AdminDialog>
   );
 }

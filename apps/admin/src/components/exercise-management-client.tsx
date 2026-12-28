@@ -1,4 +1,13 @@
 "use client";
+import { Badge } from "@/components/ui/badge";
+
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+
 
 import type { Exercise, ExerciseLogFields } from "@fitness/types";
 import {
@@ -13,6 +22,7 @@ import {
   ChevronDown,
   ChevronUp,
   Edit,
+  Eye,
   ImagePlus,
   Images,
   Loader2,
@@ -23,7 +33,10 @@ import {
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { TableAction } from "@/components/table-action";
+import { AdminDialog } from "@/components/admin-dialog";
 import { CustomDropdown } from "@/components/custom-dropdown";
+import { MultiSelectDropdown } from "@/components/multi-select-dropdown";
 import { apiRequest } from "@/lib/api-client";
 
 const MAX_GALLERY_IMAGES = 10;
@@ -158,6 +171,7 @@ export function ExerciseManagementClient({
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
+  const [viewingExercise, setViewingExercise] = useState<Exercise | null>(null);
   const [deletingExercise, setDeletingExercise] = useState<Exercise | null>(null);
 
   const [name, setName] = useState("");
@@ -179,6 +193,7 @@ export function ExerciseManagementClient({
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const stepInputRef = useRef<HTMLInputElement>(null);
+  const stepToUploadRef = useRef<string | null>(null);
 
   const openCreateModal = () => {
     setEditingExercise(null);
@@ -193,6 +208,8 @@ export function ExerciseManagementClient({
     setSteps([]);
     setLogFields(HIDDEN_LOG_FIELDS);
     setError(null);
+    setGalleryPickerStepId(null);
+    stepToUploadRef.current = null;
     setIsModalOpen(true);
   };
 
@@ -213,6 +230,8 @@ export function ExerciseManagementClient({
     );
     setLogFields({ ...HIDDEN_LOG_FIELDS, ...exercise.logFields });
     setError(null);
+    setGalleryPickerStepId(null);
+    stepToUploadRef.current = null;
     setIsModalOpen(true);
   };
 
@@ -221,18 +240,6 @@ export function ExerciseManagementClient({
     value: ExerciseLogFieldRequirement,
   ) => {
     setLogFields((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const toggleMuscle = (
-    muscle: string,
-    list: string[],
-    setList: (next: string[]) => void,
-  ) => {
-    if (list.includes(muscle)) {
-      setList(list.filter((m) => m !== muscle));
-    } else {
-      setList([...list, muscle]);
-    }
   };
 
   const handleThumbnailChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -313,19 +320,18 @@ export function ExerciseManagementClient({
 
   const openStepUpload = (id: string) => {
     setGalleryPickerStepId(null);
-    setUploadingStepId(id);
+    stepToUploadRef.current = id;
     stepInputRef.current?.click();
   };
 
   const handleStepImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    const stepId = uploadingStepId;
-    if (!file || !stepId) {
-      setUploadingStepId(null);
-      return;
-    }
+    const stepId = stepToUploadRef.current;
+    stepToUploadRef.current = null;
+    if (!file || !stepId) return;
 
+    setUploadingStepId(stepId);
     setError(null);
     try {
       const url = await uploadFile(file);
@@ -350,7 +356,7 @@ export function ExerciseManagementClient({
       return;
     }
     if (steps.some((step) => !step.text.trim())) {
-      setError("Every step needs text, or remove the empty one");
+      setError("Every step needs text, or remove the empty one. Open How-to steps to edit it.");
       return;
     }
 
@@ -399,121 +405,113 @@ export function ExerciseManagementClient({
     });
   };
 
-  const isUploading = uploadingThumbnail || uploadingGallery;
+  const isUploading = uploadingThumbnail || uploadingGallery || Boolean(uploadingStepId);
+  const editorBusy = saveMutation.isPending || isUploading;
+  const closeEditor = () => { if (!editorBusy) { setIsModalOpen(false); setGalleryPickerStepId(null); } };
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-neutral-900">Exercises</h1>
-          <p className="text-sm text-neutral-500">{total} total in the catalogue</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <h1>Exercises</h1>
+          <Badge variant="outline" className="admin-count">{total}<span className="sr-only"> total exercises</span></Badge>
         </div>
-        <div className="flex items-center gap-2">
-          <form method="get" className="flex gap-2">
-            <input
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <form method="get" className="flex min-w-0 flex-wrap gap-2">
+            <Input
               type="search"
               name="search"
               defaultValue={search}
-              placeholder="Search by name"
-              className="w-64 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
+              placeholder="Search by name…" aria-label="Search exercises"
+              className="w-full min-w-0 sm:w-64 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
             />
-            <button
+            <Button variant="ghost"
               type="submit"
               className="cursor-pointer rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700"
             >
               Search
-            </button>
+            </Button>
           </form>
-          <button
+          <Button variant="default"
             type="button"
             onClick={openCreateModal}
-            className="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 transition"
+            size="lg"
           >
             <Plus size={16} />
             Create Exercise
-          </button>
+          </Button>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
-            <tr>
-              <th className="px-4 py-3">Exercise</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Equipment</th>
-              <th className="px-4 py-3">Primary muscles</th>
-              <th className="px-4 py-3">Source</th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="admin-table exercise-table">
+        <Table className="w-full text-left text-sm">
+          <TableHeader className="border-b border-neutral-200 bg-neutral-50 text-xs font-medium uppercase tracking-wide text-neutral-500">
+            <TableRow>
+              <TableHead className="px-4 py-3">Exercise</TableHead>
+              <TableHead className="px-4 py-3">Category</TableHead>
+              <TableHead className="px-4 py-3">Equipment</TableHead>
+              <TableHead className="px-4 py-3">Primary muscles</TableHead>
+              <TableHead className="min-w-[120px] px-4 py-3">Source</TableHead>
+              <TableHead className="min-w-[145px] px-4 py-3 text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {exercises.map((exercise) => (
-              <tr key={exercise.id} className="border-b border-neutral-100 last:border-0">
-                <td className="px-4 py-3">
+              <TableRow key={exercise.id} className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50/60">
+                <TableCell className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     {exercise.thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={exercise.thumbnail}
                         alt=""
-                        className="h-10 w-10 rounded-lg object-cover border border-neutral-200"
+                        width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-contain border border-neutral-200 bg-neutral-50"
                       />
                     ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400">
                         <ImagePlus size={16} />
                       </div>
                     )}
-                    <span className="font-medium text-neutral-900">{exercise.name}</span>
+                    <div className="min-w-0 max-w-xs">
+                      <p className="font-semibold text-neutral-900">{exercise.name}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-neutral-500">{exercise.instructions || "No description"} · {exercise.instructionSteps?.length ?? 0} {exercise.instructionSteps?.length === 1 ? "step" : "steps"}</p>
+                    </div>
                   </div>
-                </td>
-                <td className="px-4 py-3 text-neutral-600 capitalize">{labelize(exercise.category)}</td>
-                <td className="px-4 py-3 text-neutral-600 capitalize">{labelize(exercise.equipment)}</td>
-                <td className="px-4 py-3 text-neutral-600 capitalize">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-neutral-600 capitalize">{labelize(exercise.category)}</TableCell>
+                <TableCell className="px-4 py-3 text-neutral-600 capitalize">{labelize(exercise.equipment)}</TableCell>
+                <TableCell className="px-4 py-3 text-neutral-600 capitalize">
                   {exercise.primaryMuscles.map(labelize).join(", ")}
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                </TableCell>
+                <TableCell className="px-4 py-3">
+                  <Badge variant="outline"
+                    className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${
                       exercise.isCustom
                         ? "bg-neutral-100 text-neutral-600"
                         : "bg-neutral-900 text-white"
                     }`}
                   >
                     {exercise.isCustom ? "Custom" : "Catalogue"}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(exercise)}
-                      className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
-                    >
-                      <Edit size={14} />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeletingExercise(exercise)}
-                      className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 size={14} />
-                      Delete
-                    </button>
+                  </Badge>
+                </TableCell>
+                <TableCell className="px-4 py-3">
+                  <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
+                    <TableAction label="View" onClick={() => setViewingExercise(exercise)}><Eye aria-hidden="true" /></TableAction>
+                    <TableAction label="Edit" onClick={() => openEditModal(exercise)}><Edit aria-hidden="true" /></TableAction>
+                    <TableAction label="Delete" destructive onClick={() => setDeletingExercise(exercise)}><Trash2 aria-hidden="true" /></TableAction>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {exercises.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-neutral-500">
+              <TableRow>
+                <TableCell colSpan={6} className="px-4 py-8 text-center text-neutral-500">
                   No exercises found.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : null}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {totalPages > 1 ? (
@@ -542,35 +540,48 @@ export function ExerciseManagementClient({
         </div>
       ) : null}
 
-      {isModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between border-b border-neutral-100 pb-4">
-              <h2 className="text-lg font-semibold text-neutral-900">
-                {editingExercise ? "Edit Exercise" : "Create Exercise"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="cursor-pointer rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-              >
-                <X size={18} />
-              </button>
+      {viewingExercise && (
+        <AdminDialog title={viewingExercise.name} subtitle="Exercise details" wide onClose={() => setViewingExercise(null)}>
+          <div className="space-y-6 p-5 sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              {viewingExercise.thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={viewingExercise.thumbnail} alt={viewingExercise.name} width={160} height={160} className="size-40 rounded-xl border border-neutral-200 bg-neutral-50 object-contain" />
+              ) : <div className="flex size-40 items-center justify-center rounded-xl border border-dashed border-neutral-300 text-sm text-neutral-500">No thumbnail</div>}
+              <dl className="grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
+                <div><dt className="text-xs font-medium text-neutral-500">Category</dt><dd className="mt-1 font-semibold">{labelize(viewingExercise.category)}</dd></div>
+                <div><dt className="text-xs font-medium text-neutral-500">Equipment</dt><dd className="mt-1 font-semibold">{labelize(viewingExercise.equipment)}</dd></div>
+                <div><dt className="text-xs font-medium text-neutral-500">Primary muscles</dt><dd className="mt-1 font-medium">{viewingExercise.primaryMuscles.map(labelize).join(", ") || "—"}</dd></div>
+                <div><dt className="text-xs font-medium text-neutral-500">Secondary muscles</dt><dd className="mt-1 font-medium">{viewingExercise.secondaryMuscles.map(labelize).join(", ") || "—"}</dd></div>
+              </dl>
             </div>
+            <section><h3 className="text-sm font-semibold">Description</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-neutral-600">{viewingExercise.instructions || "No description added."}</p></section>
+            <section><h3 className="text-sm font-semibold">Logging fields</h3><dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{LOG_FIELD_ROWS.map(({key, label}) => <div key={key} className="rounded-lg border border-neutral-200 p-3 text-sm"><dt className="text-neutral-500">{label}</dt><dd className="mt-1 font-medium capitalize">{viewingExercise.logFields?.[key] ?? "Hidden"}</dd></div>)}</dl></section>
+            <section><h3 className="text-sm font-semibold">How to perform · {viewingExercise.instructionSteps?.length ?? 0} {viewingExercise.instructionSteps?.length === 1 ? "step" : "steps"}</h3><ol className="mt-3 space-y-2">{[...(viewingExercise.instructionSteps ?? [])].sort((a,b) => a.order - b.order).map((step,index) => <li key={step.id} className="flex items-start gap-3 rounded-xl border border-neutral-200 p-3"><Badge variant="outline" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-orange-50 text-xs font-semibold text-orange-800">{index+1}</Badge><p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm leading-6">{step.text}</p>{step.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={step.image} alt={`Step ${index+1} illustration`} width={96} height={72} loading="lazy" className="h-18 w-24 shrink-0 rounded-lg border border-neutral-200 bg-neutral-50 object-contain" />
+            )}</li>)}</ol>{!viewingExercise.instructionSteps?.length && <p className="mt-2 text-sm text-neutral-500">No instructions added.</p>}</section>
+            {(viewingExercise.images?.length ?? 0) > 0 && <section><h3 className="text-sm font-semibold">Gallery</h3><div className="mt-3 flex flex-wrap gap-2">{viewingExercise.images?.map((url) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={url} key={url} alt="" width={80} height={80} loading="lazy" className="size-20 rounded-lg border border-neutral-200 bg-neutral-50 object-contain" />
+            ))}</div></section>}
+          </div>
+          <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-neutral-200 bg-white p-4"><Button variant="outline" type="button" size="lg" onClick={() => setViewingExercise(null)}>Close</Button><Button variant="default" type="button" size="lg" onClick={() => { const exercise = viewingExercise; setViewingExercise(null); openEditModal(exercise); }}><Edit aria-hidden="true" size={16}/>Edit exercise</Button></footer>
+        </AdminDialog>
+      )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {error ? (
-                <div className="rounded-lg bg-red-50 p-3 text-xs font-medium text-red-600">
-                  {error}
-                </div>
-              ) : null}
-
+      {isModalOpen ? (
+        <AdminDialog title={editingExercise ? "Edit exercise" : "Create exercise"} subtitle={editingExercise?.name ?? "Add a new catalogue entry"} onClose={closeEditor} busy={editorBusy} wide>
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-5 px-5 pt-5 sm:px-6">
+              <section className="space-y-4 rounded-xl border border-neutral-200 p-4">
+                <h3 className="text-sm font-semibold text-neutral-900">Exercise basics</h3>
               <div>
-                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                <Label htmlFor="exercise-name" className="mb-1 block text-xs font-medium text-neutral-700">
                   Name *
-                </label>
-                <input
-                  type="text"
+                </Label>
+                <Input
+                  type="text" id="exercise-name" name="name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -579,22 +590,22 @@ export function ExerciseManagementClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  <Label className="mb-1 block text-xs font-medium text-neutral-700">
                     Category *
-                  </label>
-                  <CustomDropdown
+                  </Label>
+                  <CustomDropdown ariaLabel="Category"
                     options={CATEGORY_OPTIONS}
                     value={category}
                     onChange={setCategory}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  <Label className="mb-1 block text-xs font-medium text-neutral-700">
                     Equipment *
-                  </label>
-                  <CustomDropdown
+                  </Label>
+                  <CustomDropdown ariaLabel="Equipment"
                     options={EQUIPMENT_OPTIONS}
                     value={equipment}
                     onChange={setEquipment}
@@ -602,65 +613,30 @@ export function ExerciseManagementClient({
                 </div>
               </div>
 
-              <div>
-                <label className="mb-2 block text-xs font-medium text-neutral-700">
-                  Primary muscles *
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {MUSCLE_OPTIONS.map((option) => {
-                    const selected = primaryMuscles.includes(option.value);
-                    return (
-                      <button
-                        key={`primary-${option.value}`}
-                        type="button"
-                        onClick={() =>
-                          toggleMuscle(option.value, primaryMuscles, setPrimaryMuscles)
-                        }
-                        className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                          selected
-                            ? "border-neutral-900 bg-neutral-900 text-white"
-                            : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <MultiSelectDropdown
+                  label="Primary muscles"
+                  required
+                  options={MUSCLE_OPTIONS}
+                  value={primaryMuscles}
+                  onChange={setPrimaryMuscles}
+                  disabled={editorBusy}
+                />
+                <MultiSelectDropdown
+                  label="Secondary muscles"
+                  options={MUSCLE_OPTIONS}
+                  value={secondaryMuscles}
+                  onChange={setSecondaryMuscles}
+                  disabled={editorBusy}
+                />
               </div>
 
               <div>
-                <label className="mb-2 block text-xs font-medium text-neutral-700">
-                  Secondary muscles
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {MUSCLE_OPTIONS.map((option) => {
-                    const selected = secondaryMuscles.includes(option.value);
-                    return (
-                      <button
-                        key={`secondary-${option.value}`}
-                        type="button"
-                        onClick={() =>
-                          toggleMuscle(option.value, secondaryMuscles, setSecondaryMuscles)
-                        }
-                        className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                          selected
-                            ? "border-neutral-900 bg-neutral-900 text-white"
-                            : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                <Label htmlFor="exercise-description" className="mb-1 block text-xs font-medium text-neutral-700">
                   Description
-                </label>
-                <textarea
+                </Label>
+                <Textarea
+                  id="exercise-description" aria-label="Description"
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
                   rows={3}
@@ -669,10 +645,10 @@ export function ExerciseManagementClient({
                 />
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium text-neutral-700">
-                  Logging fields
-                </label>
+              </section>
+              <details className="rounded-xl border border-neutral-200 p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-neutral-900">Logging fields <span className="ml-2 text-xs font-normal text-neutral-500">Set required and optional metrics</span></summary>
+                <div className="mt-3">
                 <p className="mb-2 text-[11px] text-neutral-400">
                   Which fields the app asks for when someone logs a set of this
                   exercise, and whether each is mandatory. Varies per exercise —
@@ -689,12 +665,12 @@ export function ExerciseManagementClient({
                       <span className="text-xs font-medium text-neutral-700">
                         {row.label}
                       </span>
-                      <div className="flex gap-1">
+                      <div className="flex flex-wrap justify-end gap-1">
                         {REQUIREMENT_OPTIONS.map((option) => {
                           const selected = logFields[row.key] === option;
                           return (
-                            <button
-                              key={option}
+                            <Button variant="ghost"
+                              key={option} aria-pressed={selected}
                               type="button"
                               onClick={() => setLogFieldRequirement(row.key, option)}
                               className={`cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium capitalize transition ${
@@ -704,7 +680,7 @@ export function ExerciseManagementClient({
                               }`}
                             >
                               {option}
-                            </button>
+                            </Button>
                           );
                         })}
                       </div>
@@ -713,25 +689,29 @@ export function ExerciseManagementClient({
                 </div>
               </div>
 
+              </details>
+              <details className="rounded-xl border border-neutral-200 p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-neutral-900">Media <span className="ml-2 text-xs font-normal text-neutral-500">{thumbnail ? "Thumbnail added" : "No thumbnail"} · {images.length} gallery images</span></summary>
+                <div className="mt-4 space-y-4">
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="block text-xs font-medium text-neutral-700">
+                  <Label className="block text-xs font-medium text-neutral-700">
                     Thumbnail
-                  </label>
+                  </Label>
                   {thumbnail ? (
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => setThumbnail(undefined)}
                       className="cursor-pointer text-xs font-medium text-red-600 hover:text-red-700"
                     >
                       Remove
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
                 <p className="mb-2 text-[11px] text-neutral-400">
                   Max 5MB. JPEG/PNG are converted to WebP on upload.
                 </p>
-                <input
+                <Input
                   ref={thumbnailInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
@@ -746,17 +726,17 @@ export function ExerciseManagementClient({
                       alt="Thumbnail preview"
                       className="h-28 w-28 rounded-xl border border-neutral-200 object-cover"
                     />
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       disabled={uploadingThumbnail}
                       onClick={() => thumbnailInputRef.current?.click()}
-                      className="cursor-pointer absolute inset-0 flex items-center justify-center rounded-xl bg-black/0 text-xs font-medium text-white opacity-0 transition hover:bg-black/50 hover:opacity-100 disabled:cursor-not-allowed"
+                      className="cursor-pointer absolute inset-x-0 bottom-0 rounded-b-xl bg-neutral-900/90 px-2 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed"
                     >
                       Replace
-                    </button>
+                    </Button>
                   </div>
                 ) : (
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     disabled={uploadingThumbnail}
                     onClick={() => thumbnailInputRef.current?.click()}
@@ -773,20 +753,20 @@ export function ExerciseManagementClient({
                         Upload thumbnail
                       </>
                     )}
-                  </button>
+                  </Button>
                 )}
               </div>
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="block text-xs font-medium text-neutral-700">
+                  <Label className="block text-xs font-medium text-neutral-700">
                     Gallery images
-                  </label>
+                  </Label>
                   <span className="text-[11px] text-neutral-400">
                     {images.length}/{MAX_GALLERY_IMAGES} · max 5MB each
                   </span>
                 </div>
-                <input
+                <Input
                   ref={galleryInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
@@ -803,18 +783,18 @@ export function ExerciseManagementClient({
                         alt=""
                         className="h-20 w-20 rounded-lg border border-neutral-200 object-cover"
                       />
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => setImages((prev) => prev.filter((item) => item !== url))}
-                        className="cursor-pointer absolute -right-1.5 -top-1.5 rounded-full bg-neutral-900 p-1 text-white opacity-0 transition group-hover:opacity-100"
+                        className="cursor-pointer absolute -right-1.5 -top-1.5 rounded-full bg-neutral-900 p-1 text-white transition hover:bg-neutral-700"
                         aria-label="Remove image"
                       >
                         <X size={12} />
-                      </button>
+                      </Button>
                     </div>
                   ))}
                   {images.length < MAX_GALLERY_IMAGES ? (
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       disabled={uploadingGallery}
                       onClick={() => galleryInputRef.current?.click()}
@@ -828,16 +808,20 @@ export function ExerciseManagementClient({
                           Add
                         </>
                       )}
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               </div>
 
-              <div>
+                </div>
+              </details>
+              <details className="rounded-xl border border-neutral-200 p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-neutral-900">How-to steps <span className="ml-2 text-xs font-normal text-neutral-500">{steps.length} added</span></summary>
+                <div className="mt-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="block text-xs font-medium text-neutral-700">
+                  <Label className="block text-xs font-medium text-neutral-700">
                     Steps
-                  </label>
+                  </Label>
                   <span className="text-[11px] text-neutral-400">
                     {steps.length}/{MAX_STEPS}
                   </span>
@@ -847,7 +831,7 @@ export function ExerciseManagementClient({
                   step can carry an image: upload a new one, or reuse one from the
                   gallery.
                 </p>
-                <input
+                <Input
                   ref={stepInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
@@ -858,11 +842,11 @@ export function ExerciseManagementClient({
                   {steps.map((step, index) => (
                     <div key={step.id} className="rounded-xl border border-neutral-200 p-3">
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">
+                        <Badge variant="outline" className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">
                           {index + 1}
-                        </span>
+                        </Badge>
                         <div className="flex items-center gap-1">
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => moveStep(step.id, -1)}
                             disabled={index === 0}
@@ -870,8 +854,8 @@ export function ExerciseManagementClient({
                             aria-label="Move step up"
                           >
                             <ChevronUp size={14} />
-                          </button>
-                          <button
+                          </Button>
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => moveStep(step.id, 1)}
                             disabled={index === steps.length - 1}
@@ -879,23 +863,23 @@ export function ExerciseManagementClient({
                             aria-label="Move step down"
                           >
                             <ChevronDown size={14} />
-                          </button>
-                          <button
+                          </Button>
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => removeStep(step.id)}
                             className="cursor-pointer rounded-lg p-1 text-red-500 hover:bg-red-50"
                             aria-label="Remove step"
                           >
                             <Trash2 size={14} />
-                          </button>
+                          </Button>
                         </div>
                       </div>
 
-                      <textarea
+                      <Textarea
                         value={step.text}
                         onChange={(e) => updateStepText(step.id, e.target.value)}
                         rows={2}
-                        placeholder="What should the athlete do in this step?"
+                        aria-label={`Step ${index+1} instruction`} placeholder="What should the athlete do in this step?"
                         className="mb-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
                       />
 
@@ -907,20 +891,20 @@ export function ExerciseManagementClient({
                             alt=""
                             className="h-20 w-28 rounded-lg border border-neutral-200 object-cover"
                           />
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => setStepImage(step.id, undefined)}
                             className="cursor-pointer absolute -right-1.5 -top-1.5 rounded-full bg-neutral-900 p-1 text-white"
                             aria-label="Remove step image"
                           >
                             <X size={12} />
-                          </button>
+                          </Button>
                         </div>
                       ) : (
                         <div className="flex flex-wrap items-center gap-2">
-                          <button
+                          <Button variant="ghost"
                             type="button"
-                            disabled={uploadingStepId === step.id}
+                            disabled={Boolean(uploadingStepId)}
                             onClick={() => openStepUpload(step.id)}
                             className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-dashed border-neutral-300 px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:border-neutral-400 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60"
                           >
@@ -930,9 +914,9 @@ export function ExerciseManagementClient({
                               <ImagePlus size={13} />
                             )}
                             Upload image
-                          </button>
+                          </Button>
                           {images.length > 0 ? (
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() =>
                                 setGalleryPickerStepId(
@@ -943,7 +927,7 @@ export function ExerciseManagementClient({
                             >
                               <Images size={13} />
                               Choose from gallery
-                            </button>
+                            </Button>
                           ) : null}
                         </div>
                       )}
@@ -951,7 +935,7 @@ export function ExerciseManagementClient({
                       {galleryPickerStepId === step.id ? (
                         <div className="mt-2 flex flex-wrap gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-2">
                           {images.map((url) => (
-                            <button
+                            <Button variant="ghost"
                               key={url}
                               type="button"
                               onClick={() => {
@@ -962,7 +946,7 @@ export function ExerciseManagementClient({
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={url} alt="" className="h-14 w-14 object-cover" />
-                            </button>
+                            </Button>
                           ))}
                         </div>
                       ) : null}
@@ -971,70 +955,71 @@ export function ExerciseManagementClient({
                 </div>
 
                 {steps.length < MAX_STEPS ? (
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={addStep}
                     className="cursor-pointer mt-2 inline-flex items-center gap-1 rounded-lg border border-dashed border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-600 hover:border-neutral-400 hover:bg-neutral-50"
                   >
                     <Plus size={14} />
                     Add step
-                  </button>
+                  </Button>
                 ) : null}
               </div>
 
-              <div className="mt-6 flex items-center justify-end gap-2 border-t border-neutral-100 pt-4">
-                <button
+              </details>
+              </div>
+              <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-neutral-200 bg-white p-4 sm:px-6">
+                {error && <p role="alert" className="w-full rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
+                <Button variant="ghost"
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeEditor} disabled={editorBusy}
                   className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button variant="default"
                   type="submit"
-                  disabled={saveMutation.isPending || isUploading}
-                  className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={editorBusy}
+                  size="lg"
                 >
                   {saveMutation.isPending
-                    ? "Saving..."
+                    ? "Saving…"
                     : editingExercise
                       ? "Save Changes"
                       : "Create Exercise"}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </AdminDialog>
       ) : null}
 
       {deletingExercise ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-neutral-900">Delete Exercise</h3>
+        <AdminDialog title="Delete exercise" busy={deleteMutation.isPending} onClose={() => setDeletingExercise(null)}>
+          <div className="p-6">
             <p className="mt-2 text-xs text-neutral-600">
               Are you sure you want to delete{" "}
               <strong className="text-neutral-900">{deletingExercise.name}</strong>? This
               removes it from the shared catalogue.
             </p>
             <div className="mt-6 flex items-center justify-end gap-2">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setDeletingExercise(null)}
                 className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 type="button"
                 onClick={() => handleDelete(deletingExercise.id)}
                 disabled={deleteMutation.isPending}
                 className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {deleteMutation.isPending ? "Deleting..." : "Delete Exercise"}
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       ) : null}
     </div>
   );
